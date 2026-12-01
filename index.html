@@ -1330,34 +1330,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       }
     }
 
-    async function sincronizarDoSupabase(exibirAviso = true) {
-      if (!supabaseClient) {
-        await conectarSupabase(exibirAviso);
-        return;
-      }
-      const { data, error } = await supabaseClient
-        .from('gvc_estado_sistema')
-        .select('dados')
-        .eq('id', 'principal')
-        .maybeSingle();
-
-      if (error) {
-        if (exibirAviso) mostrarToast('Erro ao buscar dados do Supabase.', true);
-        return;
-      }
-      if (data && data.dados) {
-        estado = data.dados;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
-        document.getElementById('select-mes').value = estado.mes || '';
-        document.getElementById('input-ano').value = estado.ano || '';
-        atualizarSelectCongregacoes();
-        renderizarTudo();
-        if (exibirAviso) mostrarToast('Dados sincronizados a partir do Supabase!');
-      } else {
-        if (exibirAviso) mostrarToast('Nenhum dado encontrado na nuvem ainda.');
-      }
-    }
-
     function desconectarSupabase() {
       supabaseClient = null;
       localStorage.removeItem(SUPABASE_CFG_KEY);
