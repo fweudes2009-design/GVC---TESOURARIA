@@ -3,32 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GVC Tesouraria - Sistema Financeiro Eclesiástico</title>
+  <title>GVC Tesouraria — Gestão Financeira & Balancete</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: 'Inter', sans-serif;
-    }
-
     body {
-      margin: 0;
+      font-family: 'Inter', sans-serif;
       background-color: #f1f5f9;
       color: #0f172a;
     }
 
-    /* Estilos da Folha Oficial do Balancete GVC */
     .folha-balancete {
-      font-family: Arial, Helvetica, sans-serif;
-      background: #ffffff;
-      color: #000000;
+      background-color: #ffffff;
       border: 2px solid #000000;
+      color: #000000;
     }
 
-    .folha-balancete * {
-      font-family: Arial, Helvetica, sans-serif;
+    .logo-gvc-oval {
+      width: 128px;
+      height: 76px;
+      border-radius: 50%;
+      background-color: #000000;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-gvc-oval-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .tabela-gvc {
@@ -37,57 +52,19 @@
       font-size: 13px;
     }
 
-    .tabela-gvc th,
-    .tabela-gvc td {
-      padding: 4px 8px;
-    }
-
-    .logo-gvc-oval {
-      width: 128px;
-      height: 78px;
-      border-radius: 50%;
-      background-color: #000000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 4px;
-    }
-
-    .logo-gvc-oval-inner {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      border: 2.5px solid #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #ffffff;
-      font-weight: 900;
-      font-size: 28px;
-      letter-spacing: -1px;
-    }
-
-    /* Impressão limpa somente da folha oficial */
     @media print {
-      body * {
-        visibility: hidden;
-      }
-      #area-impressao-balancete,
-      #area-impressao-balancete * {
-        visibility: visible;
-      }
+      body * { visibility: hidden; }
+      #area-impressao-balancete, #area-impressao-balancete * { visibility: visible; }
       #area-impressao-balancete {
         position: absolute;
         left: 0;
         top: 0;
         width: 100%;
-        margin: 0;
-        padding: 10mm;
         box-shadow: none !important;
+        margin: 0 !important;
+        padding: 10mm !important;
       }
-      .no-print {
-        display: none !important;
-      }
+      .no-print { display: none !important; }
     }
 
     /* Barra de rolagem sutil */
@@ -105,6 +82,39 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- TELA DE LOGIN -->
+  <div id="tela-login" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 p-6 text-center text-white flex flex-col items-center">
+        <div class="logo-gvc-oval mb-3">
+          <div class="logo-gvc-oval-inner">GVC</div>
+        </div>
+        <h1 class="font-bold text-base tracking-wide">GVC TESOURARIA</h1>
+        <p class="text-[11px] tracking-widest text-slate-400 uppercase mt-0.5">Acesso Restrito ao Sistema</p>
+      </div>
+
+      <form onsubmit="realizarLogin(event)" class="p-6 space-y-4 text-xs">
+        <div>
+          <label for="login-usuario" class="block font-bold text-slate-700 mb-1">Usuário</label>
+          <input id="login-usuario" type="text" autocomplete="username" placeholder="Digite seu usuário" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:border-emerald-600" required />
+        </div>
+
+        <div>
+          <label for="login-senha" class="block font-bold text-slate-700 mb-1">Senha</label>
+          <input id="login-senha" type="password" autocomplete="current-password" placeholder="Digite sua senha" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:border-emerald-600" required />
+        </div>
+
+        <div id="login-erro" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold text-center">
+          Usuário ou senha inválidos.
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+          Entrar no Sistema
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- Toast de Notificação -->
   <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold transition-all no-print bg-slate-900 text-white border border-slate-700">
@@ -176,6 +186,9 @@
 
     <!-- Rodapé Sidebar -->
     <div class="p-4 border-t border-slate-800 space-y-2">
+      <button onclick="sairDoSistema()" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-xl text-[11px] font-semibold transition">
+        Sair (Bloquer Tela)
+      </button>
       <button onclick="zerarCompetenciaAtual()" class="w-full py-2 px-3 bg-slate-950 hover:bg-amber-950/60 text-slate-300 hover:text-amber-300 border border-slate-800 rounded-xl text-[11px] font-semibold transition">
         Zerar Competência Atual
       </button>
@@ -309,6 +322,11 @@
                 <!-- Preenchido dinamicamente via JavaScript -->
               </tbody>
             </table>
+          </div>
+
+          <!-- Quadro de Identificação dos Lançamentos (Nome do Dizimista / Favorecido e Data do Pagamento) -->
+          <div id="box-detalhes-balancete" class="mt-6">
+            <!-- Preenchido dinamicamente via JavaScript -->
           </div>
 
           <!-- Assinaturas para Prestação de Contas -->
@@ -876,6 +894,9 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
   <script>
     const STORAGE_KEY = 'gvc_tesouraria_nativa_limpa_v2';
     const SUPABASE_CFG_KEY = 'gvc_supabase_config_v1';
+    const AUTH_SESSION_KEY = 'gvc_auth_sessao_ativa_v1';
+    const LOGIN_USUARIO_CORRETO = 'gvcembu';
+    const LOGIN_SENHA_CORRETA = 'Gvcembu';
     const SUPABASE_DEFAULT_URL = 'https://rqxnkqhmcdtbzqalqrio.supabase.co';
     const SUPABASE_DEFAULT_KEY = 'sb_publishable_IfjW4Ywg57A11vf5y5q8_w_rWmW0k9A';
     let supabaseClient = null;
@@ -928,6 +949,49 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     // ========================================================================
     // INICIALIZAÇÃO E PERSISTÊNCIA
     // ========================================================================
+    function verificarSessaoLogin() {
+      const telaLogin = document.getElementById('tela-login');
+      const autenticado = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+      if (telaLogin) {
+        if (autenticado) {
+          telaLogin.classList.add('hidden');
+          telaLogin.classList.remove('flex');
+        } else {
+          telaLogin.classList.remove('hidden');
+          telaLogin.classList.add('flex');
+        }
+      }
+    }
+
+    function realizarLogin(event) {
+      event.preventDefault();
+      const usuarioDigitado = (document.getElementById('login-usuario')?.value || '').trim();
+      const senhaDigitada = document.getElementById('login-senha')?.value || '';
+      const msgErro = document.getElementById('login-erro');
+
+      if (usuarioDigitado === LOGIN_USUARIO_CORRETO && senhaDigitada === LOGIN_SENHA_CORRETA) {
+        sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+        if (msgErro) msgErro.classList.add('hidden');
+        document.getElementById('login-senha').value = '';
+        verificarSessaoLogin();
+        mostrarToast('Bem-vindo ao GVC Tesouraria!');
+      } else {
+        if (msgErro) {
+          msgErro.textContent = 'Usuário ou senha inválidos.';
+          msgErro.classList.remove('hidden');
+        }
+      }
+    }
+
+    function sairDoSistema() {
+      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      document.getElementById('login-usuario').value = '';
+      document.getElementById('login-senha').value = '';
+      document.getElementById('login-erro')?.classList.add('hidden');
+      verificarSessaoLogin();
+      mostrarToast('Sessão encerrada.');
+    }
+
     function obterEstadoInicialLimpo() {
       return {
         perfil: 'TESOUREIRO',
@@ -962,6 +1026,8 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     }
 
     async function inicializarSistema() {
+      verificarSessaoLogin();
+
       // Remove chaves antigas do localStorage para garantir base limpa
       localStorage.removeItem('gvc_tesouraria_nativa_limpa_v1');
       localStorage.removeItem('gvc_embu_banco_mensal_v4');
@@ -1113,62 +1179,160 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     // INTEGRAÇÃO COM SUPABASE (BANCO DE DADOS NA NUVEM)
     // ========================================================================
     async function conectarSupabase(notificarUsuario = true) {
-      const url = document.getElementById('supa-url').value.trim().replace(/\/rest\/v1\/?$/, '');
-      const key = document.getElementById('supa-key').value.trim();
+      const url = (document.getElementById('supa-url')?.value || SUPABASE_DEFAULT_URL).trim().replace(/\/rest\/v1\/?$/, '');
+      const key = (document.getElementById('supa-key')?.value || SUPABASE_DEFAULT_KEY).trim();
 
       if (!url || !key) {
         if (notificarUsuario) mostrarToast('Informe a Project URL e a Anon Key do Supabase.', true);
         return;
       }
 
-      if (typeof window.supabase === 'undefined') {
-        mostrarToast('Biblioteca do Supabase ainda não carregou. Verifique sua internet.', true);
-        return;
-      }
-
       try {
-        supabaseClient = window.supabase.createClient(url, key);
-        const { data, error } = await supabaseClient
-          .from('gvc_estado_sistema')
-          .select('dados')
-          .eq('id', 'principal')
-          .maybeSingle();
-
-        if (error) {
-          supabaseClient = null;
-          atualizarIndicadorSupabase(false);
-          if (notificarUsuario) {
-            mostrarToast('Erro ao conectar: execute primeiro o Script SQL no Supabase.', true);
-          }
-          return;
-        }
-
         localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url, key }));
         atualizarIndicadorSupabase(true);
 
-        if (data && data.dados) {
-          estado = data.dados;
+        const headersRead = {
+          'apikey': key,
+          'Authorization': 'Bearer ' + key
+        };
+
+        const respEstado = await fetch(`${url}/rest/v1/gvc_estado_sistema?id=eq.principal&select=dados`, {
+          headers: headersRead
+        });
+
+        let estadoNuvem = null;
+        if (respEstado.ok) {
+          const rowsEstado = await respEstado.json();
+          if (Array.isArray(rowsEstado) && rowsEstado.length > 0 && rowsEstado[0].dados) {
+            estadoNuvem = rowsEstado[0].dados;
+          }
+        }
+
+        const respLanc = await fetch(`${url}/rest/v1/gvc_lancamentos?select=*&order=criado_em.desc`, {
+          headers: headersRead
+        });
+        const lancsNuvem = respLanc.ok ? await respLanc.json() : [];
+
+        if (estadoNuvem && typeof estadoNuvem === 'object') {
+          const baseLimpa = obterEstadoInicialLimpo();
+          estado = {
+            ...baseLimpa,
+            ...estadoNuvem,
+            congregacoes: Array.isArray(estadoNuvem.congregacoes) && estadoNuvem.congregacoes.length > 0 ? estadoNuvem.congregacoes : baseLimpa.congregacoes,
+            membros: Array.isArray(estadoNuvem.membros) ? estadoNuvem.membros : [],
+            planoContas: Array.isArray(estadoNuvem.planoContas) && estadoNuvem.planoContas.length > 0 ? estadoNuvem.planoContas : baseLimpa.planoContas,
+            saldosAnteriores: estadoNuvem.saldosAnteriores && typeof estadoNuvem.saldosAnteriores === 'object' ? estadoNuvem.saldosAnteriores : {},
+            lancamentos: Array.isArray(estadoNuvem.lancamentos) ? estadoNuvem.lancamentos : [],
+            auditoria: Array.isArray(estadoNuvem.auditoria) ? estadoNuvem.auditoria : []
+          };
+
+          if (Array.isArray(lancsNuvem) && lancsNuvem.length > 0) {
+            const mapaIds = new Map((estado.lancamentos || []).map(l => [String(l.id), l]));
+            lancsNuvem.forEach(row => {
+              if (!mapaIds.has(String(row.id))) {
+                mapaIds.set(String(row.id), {
+                  id: String(row.id),
+                  data: row.data || '',
+                  mes: row.mes || '',
+                  ano: row.ano || '',
+                  congregacaoId: row.congregacao_id || 'cong-1',
+                  tipo: row.tipo || 'ENTRADA',
+                  contaId: row.conta_id || '',
+                  categoria: row.categoria || 'Outros',
+                  membroNome: row.membro_nome || '',
+                  formaPagamento: row.forma_pagamento || 'PIX',
+                  valor: Number(row.valor || 0),
+                  status: row.status || 'PAGO',
+                  obs: row.obs || ''
+                });
+              }
+            });
+            estado.lancamentos = Array.from(mapaIds.values());
+          }
+
           localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
           document.getElementById('select-mes').value = estado.mes || '';
           document.getElementById('input-ano').value = estado.ano || '';
           atualizarSelectCongregacoes();
           renderizarTudo();
-          if (notificarUsuario) mostrarToast('Conectado ao Supabase e dados carregados da nuvem!');
+          if (notificarUsuario) mostrarToast('Conectado ao Supabase e tabela atualizada com os dados da nuvem!');
         } else {
-          // Grava o estado atual limpo como registro inicial no Supabase
           await salvarEstado();
           if (notificarUsuario) mostrarToast('Conectado ao Supabase! Base inicial criada na nuvem.');
         }
+
+        if (typeof window.supabase !== 'undefined') {
+          try {
+            supabaseClient = window.supabase.createClient(url, key);
+            supabaseClient
+              .channel('gvc-lancamentos-realtime')
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'gvc_lancamentos' }, async () => {
+                await sincronizarDoSupabase(false);
+              })
+              .subscribe();
+          } catch (wsErr) {
+            console.warn('Realtime WebSocket indisponível neste ambiente:', wsErr);
+          }
+        }
       } catch (err) {
-        supabaseClient = null;
         atualizarIndicadorSupabase(false);
         if (notificarUsuario) mostrarToast('Falha na conexão com o Supabase.', true);
       }
     }
 
-    async function sincronizarDoSupabase() {
+    async function sincronizarDoSupabase(exibirAviso = true) {
+      try {
+        const url = (document.getElementById('supa-url')?.value || SUPABASE_DEFAULT_URL).trim().replace(/\/rest\/v1\/?$/, '');
+        const key = (document.getElementById('supa-key')?.value || SUPABASE_DEFAULT_KEY).trim();
+        if (!url || !key) {
+          if (exibirAviso) mostrarToast('Configure a URL e a chave do Supabase primeiro.', true);
+          return;
+        }
+
+        const resp = await fetch(`${url}/rest/v1/gvc_estado_sistema?id=eq.principal&select=dados`, {
+          headers: {
+            'apikey': key,
+            'Authorization': 'Bearer ' + key
+          }
+        });
+
+        if (!resp.ok) {
+          if (exibirAviso) mostrarToast('Erro ao buscar dados do Supabase.', true);
+          return;
+        }
+
+        const rows = await resp.json();
+        const dadosNuvem = Array.isArray(rows) && rows.length > 0 ? rows[0].dados : null;
+
+        if (dadosNuvem && typeof dadosNuvem === 'object') {
+          const baseLimpa = obterEstadoInicialLimpo();
+          estado = {
+            ...baseLimpa,
+            ...dadosNuvem,
+            congregacoes: Array.isArray(dadosNuvem.congregacoes) && dadosNuvem.congregacoes.length > 0 ? dadosNuvem.congregacoes : baseLimpa.congregacoes,
+            membros: Array.isArray(dadosNuvem.membros) ? dadosNuvem.membros : [],
+            planoContas: Array.isArray(dadosNuvem.planoContas) && dadosNuvem.planoContas.length > 0 ? dadosNuvem.planoContas : baseLimpa.planoContas,
+            saldosAnteriores: dadosNuvem.saldosAnteriores && typeof dadosNuvem.saldosAnteriores === 'object' ? dadosNuvem.saldosAnteriores : {},
+            lancamentos: Array.isArray(dadosNuvem.lancamentos) ? dadosNuvem.lancamentos : [],
+            auditoria: Array.isArray(dadosNuvem.auditoria) ? dadosNuvem.auditoria : []
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+          document.getElementById('select-mes').value = estado.mes || '';
+          document.getElementById('input-ano').value = estado.ano || '';
+          atualizarSelectCongregacoes();
+          renderizarTudo();
+          if (exibirAviso) mostrarToast('Dados sincronizados a partir do Supabase!');
+        } else {
+          if (exibirAviso) mostrarToast('Nenhum dado encontrado na nuvem ainda.');
+        }
+      } catch (err) {
+        console.warn('Erro ao sincronizar do Supabase:', err);
+      }
+    }
+
+    async function sincronizarDoSupabase(exibirAviso = true) {
       if (!supabaseClient) {
-        await conectarSupabase(true);
+        await conectarSupabase(exibirAviso);
         return;
       }
       const { data, error } = await supabaseClient
@@ -1178,7 +1342,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         .maybeSingle();
 
       if (error) {
-        mostrarToast('Erro ao buscar dados do Supabase.', true);
+        if (exibirAviso) mostrarToast('Erro ao buscar dados do Supabase.', true);
         return;
       }
       if (data && data.dados) {
@@ -1188,9 +1352,9 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         document.getElementById('input-ano').value = estado.ano || '';
         atualizarSelectCongregacoes();
         renderizarTudo();
-        mostrarToast('Dados sincronizados a partir do Supabase!');
+        if (exibirAviso) mostrarToast('Dados sincronizados a partir do Supabase!');
       } else {
-        mostrarToast('Nenhum dado encontrado na nuvem ainda.');
+        if (exibirAviso) mostrarToast('Nenhum dado encontrado na nuvem ainda.');
       }
     }
 
@@ -1504,6 +1668,14 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       const tbody = document.getElementById('tbody-balancete-gvc');
       let html = '';
 
+      // Filtra apenas linhas que foram efetivamente inseridas no sistema (ou Saldo Anterior se > 0)
+      const entradasComValor = dados.linhasEntrada.filter(l =>
+        l.isSaldoAnterior ? Number(l.entrada || 0) > 0 : Number(l.entrada || 0) > 0
+      );
+      const saidasComValor = dados.linhasSaida.filter(l =>
+        l.saida !== null && Number(l.saida || 0) > 0
+      );
+
       // Cabeçalho Histórico de Entradas
       html += `
         <tr>
@@ -1516,20 +1688,31 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Linhas de Entradas
-      dados.linhasEntrada.forEach(l => {
-        const clickAttr = l.isSaldoAnterior
-          ? `onclick="editarSaldoAnterior()" title="Clique para editar o Saldo Anterior"`
-          : `onclick="abrirModalLancamento('ENTRADA', '${l.id}')" title="Clique para lançar em ${l.descricao}"`;
+      // Linhas de Entradas (somente categorias com valores lançados)
+      if (entradasComValor.length === 0) {
         html += `
-          <tr ${clickAttr} class="hover:bg-emerald-50 cursor-pointer transition-colors">
-            <td class="border-l-2 border-r-2 border-black py-0.5 px-2">${l.descricao}</td>
-            <td class="border-r-2 border-black py-0.5 px-2 text-right ${l.isSaldoAnterior ? 'font-bold' : ''}">${formatarMoeda(l.entrada)}</td>
-            <td class="border-r-2 border-black py-0.5 px-2 text-right"></td>
-            <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(l.saldo)}</td>
+          <tr onclick="abrirModalLancamento('ENTRADA')" class="hover:bg-emerald-50 cursor-pointer">
+            <td class="border-l-2 border-r-2 border-black py-1 px-2 italic text-slate-500">Nenhuma entrada lançada nesta competência</td>
+            <td class="border-r-2 border-black py-1 px-2 text-right"></td>
+            <td class="border-r-2 border-black py-1 px-2 text-right"></td>
+            <td class="border-r border-black py-1 px-2 text-right">0,00</td>
           </tr>
         `;
-      });
+      } else {
+        entradasComValor.forEach(l => {
+          const clickAttr = l.isSaldoAnterior
+            ? `onclick="editarSaldoAnterior()" title="Clique para editar o Saldo Anterior"`
+            : `onclick="abrirModalLancamento('ENTRADA', '${l.id}')" title="Clique para lançar em ${l.descricao}"`;
+          html += `
+            <tr ${clickAttr} class="hover:bg-emerald-50 cursor-pointer transition-colors">
+              <td class="border-l-2 border-r-2 border-black py-0.5 px-2">${l.descricao}</td>
+              <td class="border-r-2 border-black py-0.5 px-2 text-right ${l.isSaldoAnterior ? 'font-bold' : ''}">${formatarMoeda(l.entrada)}</td>
+              <td class="border-r-2 border-black py-0.5 px-2 text-right"></td>
+              <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(l.saldo)}</td>
+            </tr>
+          `;
+        });
+      }
 
       // Linha em branco divisória
       html += `
@@ -1553,27 +1736,32 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Linhas de Saídas
-      dados.linhasSaida.forEach(l => {
-        const corValor = l.saida ? (l.destaquePreto ? 'text-black' : 'text-red-600') : '';
+      // Linhas de Saídas (somente categorias com valores lançados)
+      if (saidasComValor.length === 0) {
         html += `
-          <tr onclick="abrirModalLancamento('SAIDA', '${l.id}')" title="Clique para lançar em ${l.descricao}" class="hover:bg-rose-50 cursor-pointer transition-colors">
-            <td class="border-l-2 border-r-2 border-black py-0.5 px-2">${l.descricao}</td>
-            <td class="border-r-2 border-black py-0.5 px-2 text-right"></td>
-            <td class="border-r-2 border-black py-0.5 px-2 text-right ${corValor}">${l.saida ? formatarMoeda(l.saida) : ''}</td>
-            <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(l.saldo)}</td>
+          <tr onclick="abrirModalLancamento('SAIDA')" class="hover:bg-rose-50 cursor-pointer">
+            <td class="border-l-2 border-r-2 border-black py-1 px-2 italic text-slate-500">Nenhuma saída lançada nesta competência</td>
+            <td class="border-r-2 border-black py-1 px-2 text-right"></td>
+            <td class="border-r-2 border-black py-1 px-2 text-right"></td>
+            <td class="border-r border-black py-1 px-2 text-right">${formatarMoeda(dados.saldoFinal)}</td>
           </tr>
         `;
-      });
+      } else {
+        saidasComValor.forEach(l => {
+          const corValor = l.destaquePreto ? 'text-black' : 'text-red-600';
+          html += `
+            <tr onclick="abrirModalLancamento('SAIDA', '${l.id}')" title="Clique para lançar em ${l.descricao}" class="hover:bg-rose-50 cursor-pointer transition-colors">
+              <td class="border-l-2 border-r-2 border-black py-0.5 px-2">${l.descricao}</td>
+              <td class="border-r-2 border-black py-0.5 px-2 text-right"></td>
+              <td class="border-r-2 border-black py-0.5 px-2 text-right ${corValor}">${formatarMoeda(l.saida)}</td>
+              <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(l.saldo)}</td>
+            </tr>
+          `;
+        });
+      }
 
-      // Duas linhas em branco inferiores conforme modelo
+      // Linha divisória inferior antes dos totais
       html += `
-        <tr>
-          <td class="border-l-2 border-r-2 border-black py-1 px-2">&nbsp;</td>
-          <td class="border-r-2 border-black"></td>
-          <td class="border-r-2 border-black"></td>
-          <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(dados.saldoFinal)}</td>
-        </tr>
         <tr>
           <td class="border-l-2 border-r-2 border-black py-1 px-2">&nbsp;</td>
           <td class="border-r-2 border-black"></td>
@@ -1611,419 +1799,50 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       `;
 
       tbody.innerHTML = html;
-    }
 
-    function renderizarDashboard(dados) {
-      document.getElementById('kpi-saldo-anterior').textContent = formatarMoedaRS(dados.saldoAntObj.valor);
-      document.getElementById('kpi-saldo-anterior-label').textContent = dados.saldoAntObj.label;
-      document.getElementById('kpi-entradas-mes').textContent = formatarMoedaRS(dados.totalEntradasSemSaldoAnt);
-      document.getElementById('kpi-entradas-total').textContent = `Total c/ Saldo Ant.: ${formatarMoedaRS(dados.totalEntradasGeral)}`;
-      document.getElementById('kpi-saidas-mes').textContent = formatarMoedaRS(dados.totalSaidasGeral);
+      // Renderiza quadro individualizado logo abaixo do Balancete (quem fez o dízimo/lançamento + dia do pagamento)
+      const boxDetalhes = document.getElementById('box-detalhes-balancete');
+      if (boxDetalhes) {
+        const lancsOrdenados = [...dados.lancsMes].sort((a, b) => a.data.localeCompare(b.data));
+        if (lancsOrdenados.length === 0) {
+          boxDetalhes.innerHTML = '';
+        } else {
+          const linhasIndividuais = lancsOrdenados.map(item => {
+            const dataBR = item.data ? item.data.split('-').reverse().join('/') : '-';
+            const corVal = item.tipo === 'ENTRADA' ? 'text-black' : 'text-red-600';
+            return `
+              <tr class="border-b border-black">
+                <td class="border-r border-black py-1 px-2 text-center">${dataBR}</td>
+                <td class="border-r border-black py-1 px-2">${item.categoria}</td>
+                <td class="border-r border-black py-1 px-2 font-bold">${item.membroNome}</td>
+                <td class="border-r border-black py-1 px-2 text-center">${item.formaPagamento || '-'}</td>
+                <td class="py-1 px-2 text-right font-bold ${corVal}">${formatarMoeda(item.valor)}</td>
+              </tr>
+            `;
+          }).join('');
 
-      const perc = dados.totalEntradasGeral > 0
-        ? ((dados.totalSaidasGeral / dados.totalEntradasGeral) * 100).toFixed(1)
-        : '0.0';
-      document.getElementById('kpi-comprometimento').textContent = `Comprometimento: ${perc}% das entradas`;
-      document.getElementById('kpi-saldo-final').textContent = formatarMoedaRS(dados.saldoFinal);
-
-      // Composição de Saídas
-      const boxSaidas = document.getElementById('lista-composicao-saidas');
-      const saidasAtivas = dados.linhasSaida.filter(s => s.saida && s.saida > 0).sort((a, b) => b.saida - a.saida);
-
-      if (saidasAtivas.length === 0) {
-        boxSaidas.innerHTML = `<p class="text-slate-400 text-center py-8">Nenhuma saída registrada nesta competência.</p>`;
-      } else {
-        boxSaidas.innerHTML = saidasAtivas.map(s => {
-          const pctItem = dados.totalSaidasGeral > 0 ? ((s.saida / dados.totalSaidasGeral) * 100).toFixed(0) : 0;
-          return `
-            <div>
-              <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                <span>${s.descricao}</span>
-                <span class="text-rose-600">${formatarMoedaRS(s.saida)} (${pctItem}%)</span>
+          boxDetalhes.innerHTML = `
+            <div class="border-2 border-black">
+              <div class="border-b-2 border-black py-1 px-2 text-center font-bold text-xs sm:text-sm uppercase bg-slate-100">
+                Detalhamento de Contribuintes, Dizimistas e Pagamentos (${estado.mes || '---'} / ${estado.ano || '--'})
               </div>
-              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div class="bg-rose-600 h-2 rounded-full" style="width: ${pctItem}%"></div>
-              </div>
+              <table class="w-full border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-black font-bold bg-slate-50">
+                    <th class="border-r border-black py-1 px-2 text-center w-[15%]">Data Pagto</th>
+                    <th class="border-r border-black py-1 px-2 text-left w-[26%]">Categoria</th>
+                    <th class="border-r border-black py-1 px-2 text-left w-[33%]">Nome do Dizimista / Identificação</th>
+                    <th class="border-r border-black py-1 px-2 text-center w-[12%]">Forma</th>
+                    <th class="py-1 px-2 text-right w-[14%]">Valor (R$)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${linhasIndividuais}
+                </tbody>
+              </table>
             </div>
           `;
-        }).join('');
-      }
-
-      desenharGraficoMensalCanvas();
-    }
-
-    function desenharGraficoMensalCanvas() {
-      const canvas = document.getElementById('canvas-grafico-mensal');
-      if (!canvas) return;
-      const rect = canvas.parentElement.getBoundingClientRect();
-      if (rect.width === 0) return;
-
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Coleta dados dos últimos 6 meses até o mês selecionado (ou últimos 6 meses do ano atual se vazio)
-      const idxAtual = estado.mes ? MESES.indexOf(estado.mes) : new Date().getMonth();
-      const anoBase = estado.ano ? Number(estado.ano) : Number(String(new Date().getFullYear()).slice(-2));
-      const mesesExibir = [];
-      for (let i = 5; i >= 0; i--) {
-        let idx = idxAtual - i;
-        let anoRef = anoBase;
-        if (idx < 0) {
-          idx += 12;
-          anoRef -= 1;
         }
-        const mNome = MESES[idx];
-        const resumo = calcularBalanceteCompetencia(estado.congregacaoId, mNome, String(anoRef));
-        mesesExibir.push({
-          label: `${mNome.slice(0, 3)}/${anoRef}`,
-          entradas: resumo.totalEntradasSemSaldoAnt,
-          saidas: resumo.totalSaidasGeral
-        });
-      }
-
-      const maxVal = Math.max(100, ...mesesExibir.map(m => Math.max(m.entradas, m.saidas)));
-      const padLeft = 55;
-      const padBottom = 30;
-      const padTop = 20;
-      const areaW = canvas.width - padLeft - 20;
-      const areaH = canvas.height - padTop - padBottom;
-
-      // Linhas de grade
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.fillStyle = '#64748b';
-      ctx.font = '11px Inter, sans-serif';
-      for (let g = 0; g <= 4; g++) {
-        const y = padTop + (areaH * g) / 4;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(canvas.width - 20, y);
-        ctx.stroke();
-
-        const valLabel = Math.round(maxVal * (1 - g / 4));
-        ctx.fillText(`R$${valLabel}`, 6, y + 4);
-      }
-
-      // Barras
-      const grupoW = areaW / mesesExibir.length;
-      const barW = Math.min(26, grupoW * 0.28);
-
-      mesesExibir.forEach((item, i) => {
-        const cx = padLeft + grupoW * i + grupoW / 2;
-
-        // Barra Entradas
-        const hEnt = (item.entradas / maxVal) * areaH;
-        ctx.fillStyle = '#059669';
-        ctx.fillRect(cx - barW - 2, padTop + areaH - hEnt, barW, hEnt);
-
-        // Barra Saídas
-        const hSai = (item.saidas / maxVal) * areaH;
-        ctx.fillStyle = '#e11d48';
-        ctx.fillRect(cx + 2, padTop + areaH - hSai, barW, hSai);
-
-        // Rótulo Mês
-        ctx.fillStyle = '#334155';
-        ctx.textAlign = 'center';
-        ctx.fillText(item.label, cx, canvas.height - 10);
-      });
-    }
-
-    function renderizarTabelaDizimos(dados) {
-      const tbody = document.getElementById('tbody-dizimos');
-      const entradas = dados.lancsMes.filter(l => l.tipo === 'ENTRADA');
-      if (entradas.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Nenhuma entrada ou dízimo registrado nesta competência.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = entradas.map(item => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 font-medium">${item.data.split('-').reverse().join('/')}</td>
-          <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">${item.categoria}</span></td>
-          <td class="py-3 px-4 font-bold text-slate-800">${item.membroNome}</td>
-          <td class="py-3 px-4 text-slate-500">${item.formaPagamento}</td>
-          <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatarMoedaRS(item.valor)}</td>
-          <td class="py-3 px-4 text-center">
-            <button onclick="excluirLancamento('${item.id}')" class="text-rose-500 hover:text-rose-700 font-bold px-2">Excluir</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderizarFluxoCaixa(dados) {
-      const tbody = document.getElementById('tbody-fluxo');
-      const ordenados = [...dados.lancsMes].sort((a, b) => a.data.localeCompare(b.data));
-
-      const mesIdx = MESES.indexOf(estado.mes);
-      const dataIniStr = (mesIdx >= 0 && estado.ano)
-        ? `01/${String(mesIdx + 1).padStart(2, '0')}/20${estado.ano}`
-        : '--/--/----';
-
-      let html = `
-        <tr class="bg-slate-50 font-semibold">
-          <td class="py-3 px-4">${dataIniStr}</td>
-          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700">SALDO ANT.</span></td>
-          <td class="py-3 px-4">Transporte de Caixa</td>
-          <td class="py-3 px-4">${dados.saldoAntObj.label}</td>
-          <td class="py-3 px-4">-</td>
-          <td class="py-3 px-4 text-right">${formatarMoedaRS(dados.saldoAntObj.valor)}</td>
-          <td class="py-3 px-4 text-center">-</td>
-        </tr>
-      `;
-
-      ordenados.forEach(item => {
-        const isEnt = item.tipo === 'ENTRADA';
-        html += `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-4">${item.data.split('-').reverse().join('/')}</td>
-            <td class="py-3 px-4">
-              <span class="px-2 py-0.5 rounded font-bold ${isEnt ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                ${item.tipo}
-              </span>
-            </td>
-            <td class="py-3 px-4 font-medium">${item.categoria}</td>
-            <td class="py-3 px-4">
-              <div class="font-semibold text-slate-800">${item.membroNome}</div>
-              ${item.obs ? `<div class="text-[11px] text-slate-400">${item.obs}</div>` : ''}
-            </td>
-            <td class="py-3 px-4 text-slate-500">${item.formaPagamento}</td>
-            <td class="py-3 px-4 text-right font-bold ${isEnt ? 'text-emerald-700' : 'text-rose-600'}">
-              ${isEnt ? '+' : '-'} ${formatarMoedaRS(item.valor)}
-            </td>
-            <td class="py-3 px-4 text-center">
-              <button onclick="excluirLancamento('${item.id}')" class="text-rose-500 hover:text-rose-700 font-bold px-2">Excluir</button>
-            </td>
-          </tr>
-        `;
-      });
-
-      tbody.innerHTML = html;
-    }
-
-    function renderizarContasPagarReceber() {
-      const tbody = document.getElementById('tbody-contas');
-      const lista = estado.lancamentos.filter(l => l.congregacaoId === estado.congregacaoId);
-      if (lista.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Nenhum título cadastrado.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = lista.map(item => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 font-medium">${item.data.split('-').reverse().join('/')}</td>
-          <td class="py-3 px-4">
-            <span class="px-2 py-0.5 rounded font-bold ${item.tipo === 'ENTRADA' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}">
-              ${item.tipo === 'ENTRADA' ? 'A RECEBER' : 'A PAGAR'}
-            </span>
-          </td>
-          <td class="py-3 px-4 font-semibold">${item.categoria}</td>
-          <td class="py-3 px-4">${item.membroNome}</td>
-          <td class="py-3 px-4 text-right font-bold">${formatarMoedaRS(item.valor)}</td>
-          <td class="py-3 px-4 text-center">
-            ${item.status === 'PAGO'
-              ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Liquidado</span>'
-              : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Pendente</span>'}
-          </td>
-          <td class="py-3 px-4 text-center">
-            ${item.status === 'PENDENTE'
-              ? `<button onclick="baixarTituloPendente('${item.id}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold">Dar Baixa</button>`
-              : '<span class="text-slate-400">Integrado</span>'}
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderizarMembros() {
-      const grid = document.getElementById('grid-membros');
-      if (estado.membros.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">Nenhum membro ou dizimista cadastrado. Clique em "+ Cadastrar Membro" para iniciar.</div>`;
-        return;
-      }
-      grid.innerHTML = estado.membros.map(m => {
-        const total = estado.lancamentos
-          .filter(l => l.tipo === 'ENTRADA' && l.membroNome.toLowerCase() === m.nome.toLowerCase())
-          .reduce((acc, item) => acc + Number(item.valor), 0);
-
-        return `
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between">
-                <h3 class="font-bold text-slate-900 text-sm">${m.nome}</h3>
-                <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-full">Ativo</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-1">${m.celula} • ${m.telefone}</p>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span class="text-slate-500">Total Dízimos/Ofertas:</span>
-              <span class="font-bold text-emerald-700">${formatarMoedaRS(total)}</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderizarCongregacoes() {
-      const grid = document.getElementById('grid-congregacoes');
-      grid.innerHTML = estado.congregacoes.map(c => {
-        const selecionada = c.id === estado.congregacaoId;
-        return `
-          <div onclick="selecionarCongregacaoCard('${c.id}')" class="p-5 rounded-2xl border-2 cursor-pointer transition ${selecionada ? 'bg-emerald-50/40 border-emerald-600 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">${c.tipo}</span>
-              ${selecionada ? '<span class="text-[11px] font-bold text-emerald-700">Ativa</span>' : ''}
-            </div>
-            <h3 class="font-bold text-slate-900 text-sm">${c.nome}</h3>
-            <p class="text-xs text-slate-500 mt-1">Pastor: ${c.pastor}</p>
-            <p class="text-xs text-slate-400">${c.cidade}</p>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function selecionarCongregacaoCard(id) {
-      document.getElementById('select-congregacao').value = id;
-      trocarContexto();
-    }
-
-    function renderizarPlanoContas() {
-      const tbody = document.getElementById('tbody-planocontas');
-      tbody.innerHTML = estado.planoContas.map(pc => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 font-mono font-bold text-slate-600">${pc.codigo}</td>
-          <td class="py-3 px-4 font-semibold text-slate-900">${pc.nome}</td>
-          <td class="py-3 px-4 text-slate-500">${pc.tipo === 'RECEITA' ? 'Histórico de Entradas' : 'Histórico de Saídas'}</td>
-          <td class="py-3 px-4">
-            <span class="px-2 py-0.5 rounded font-bold ${pc.tipo === 'RECEITA' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-              ${pc.tipo}
-            </span>
-          </td>
-          <td class="py-3 px-4 text-center">
-            <button onclick="removerContaContabil('${pc.id}')" class="text-rose-500 hover:text-rose-700 font-bold">Remover</button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderizarAuditoria() {
-      const tbody = document.getElementById('tbody-auditoria');
-      if (estado.auditoria.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Nenhum evento registrado.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = estado.auditoria.map(log => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-4 font-mono text-slate-500">${log.dataHora}</td>
-          <td class="py-3 px-4 font-semibold text-slate-800">${log.usuario}</td>
-          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-bold">${log.acao}</span></td>
-          <td class="py-3 px-4 font-medium">${log.entidade}</td>
-          <td class="py-3 px-4 text-slate-600">${log.detalhes}</td>
-        </tr>
-      `).join('');
-    }
-
-    // ========================================================================
-    // MODAIS E AÇÕES DE LANÇAMENTO
-    // ========================================================================
-    function abrirModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function fecharModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function abrirModalLancamento(tipo = 'ENTRADA', contaIdPre = null, statusPre = 'PAGO') {
-      if (!PERFIS[estado.perfil].podeEditar) {
-        mostrarToast('Seu perfil possui apenas permissão de leitura/aprovação.', true);
-        return;
-      }
-
-      alternarTipoLancamento(tipo, contaIdPre);
-
-      const hoje = new Date().toISOString().split('T')[0];
-      document.getElementById('form-lanc-data').value = hoje;
-      document.getElementById('form-lanc-valor').value = '';
-      document.getElementById('form-lanc-identificacao-texto').value = '';
-      document.getElementById('form-lanc-obs').value = '';
-      document.getElementById('form-lanc-status').value = statusPre;
-
-      // Popula membros no select
-      const selMem = document.getElementById('form-lanc-membro-select');
-      selMem.innerHTML = '<option value="">-- Selecionar Membro Cadastrado (Opcional) --</option>';
-      estado.membros.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.nome;
-        opt.textContent = `${m.nome} (${m.celula})`;
-        selMem.appendChild(opt);
-      });
-
-      abrirModal('modal-lancamento');
-    }
-
-    function alternarTipoLancamento(tipo, contaIdPre = null) {
-      tipoLancamentoModal = tipo;
-      const header = document.getElementById('modal-lancamento-header');
-      const titulo = document.getElementById('modal-lancamento-titulo');
-      const btnEnt = document.getElementById('btn-tipo-entrada');
-      const btnSai = document.getElementById('btn-tipo-saida');
-      const btnSalvar = document.getElementById('btn-salvar-lancamento');
-      const selMem = document.getElementById('form-lanc-membro-select');
-      const labelId = document.getElementById('label-identificacao-lancamento');
-
-      if (tipo === 'ENTRADA') {
-        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-emerald-600';
-        titulo.textContent = 'Registrar Nova Entrada (Receita)';
-        btnEnt.className = 'py-2 rounded-lg font-bold bg-white text-emerald-700 shadow-xs';
-        btnSai.className = 'py-2 rounded-lg font-bold text-slate-500';
-        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm';
-        selMem.classList.remove('hidden');
-        labelId.textContent = 'Nome do Dizimista / Identificação da Oferta';
-      } else {
-        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-rose-600';
-        titulo.textContent = 'Registrar Nova Saída (Despesa)';
-        btnSai.className = 'py-2 rounded-lg font-bold bg-white text-rose-700 shadow-xs';
-        btnEnt.className = 'py-2 rounded-lg font-bold text-slate-500';
-        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm';
-        selMem.classList.add('hidden');
-        labelId.textContent = 'Favorecido / Fornecedor';
-      }
-
-      const selConta = document.getElementById('form-lanc-conta');
-      const contas = estado.planoContas.filter(c => c.tipo === (tipo === 'ENTRADA' ? 'RECEITA' : 'DESPESA'));
-      selConta.innerHTML = contas.map(c => `<option value="${c.id}">${c.codigo ? c.codigo + ' - ' : ''}${c.nome}</option>`).join('') +
-        `<option value="__OUTROS__">+ Outros (Criar nova linha no Balancete)</option>`;
-
-      document.getElementById('form-lanc-categoria-outros').value = '';
-      if (contaIdPre) {
-        selConta.value = contaIdPre;
-      }
-      verificarCampoDizimista();
-    }
-
-    function verificarCampoDizimista() {
-      const contaId = document.getElementById('form-lanc-conta').value;
-      const boxOutros = document.getElementById('box-categoria-outros');
-      const inputOutros = document.getElementById('form-lanc-categoria-outros');
-
-      if (contaId === '__OUTROS__') {
-        boxOutros.classList.remove('hidden');
-        inputOutros.required = true;
-      } else {
-        boxOutros.classList.add('hidden');
-        inputOutros.required = false;
-      }
-
-      const conta = estado.planoContas.find(c => c.id === contaId);
-      const inputTexto = document.getElementById('form-lanc-identificacao-texto');
-      if (conta && conta.nome.toLowerCase().includes('dízimo') && tipoLancamentoModal === 'ENTRADA') {
-        inputTexto.placeholder = 'Informe o Nome Completo do Dizimista...';
-      } else if (tipoLancamentoModal === 'ENTRADA') {
-        inputTexto.placeholder = 'Ex: Culto de Domingo, Célula Betel, Nome do ofertante...';
-      } else {
-        inputTexto.placeholder = 'Ex: Enel, Sabesp, Imobiliária, Supervisão GVC...';
       }
     }
 
@@ -2479,7 +2298,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       const pastorNome = cong && cong.pastor ? cong.pastor : 'Pastor Responsável';
       const periodoTexto = (estado.mes || estado.ano) ? `Balancete (${estado.mes || '---'} / ${estado.ano || '--'})` : 'Balancete';
 
-      // Constrói linhas de Entrada exibindo SALDO apenas nas linhas com valor informado
+      // Constrói linhas de Entrada exibindo SOMENTE as categorias com valor lançado
       let linhasEntradaHTML = `
         <tr>
           <td style="border: 2px solid #000; font-weight: bold; text-align: center; font-size: 13pt; padding: 4px 8px;">Histórico de Entradas</td>
@@ -2489,16 +2308,14 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      dados.linhasEntrada.forEach(l => {
-        const temValor = Number(l.entrada || 0) > 0;
-        const valEntradaStr = temValor ? formatarMoeda(l.entrada) : (l.isSaldoAnterior ? '0,00' : '');
-        const valSaldoStr = (temValor || l.isSaldoAnterior) ? formatarMoeda(l.saldo) : '';
+      const entradasExcel = dados.linhasEntrada.filter(l => Number(l.entrada || 0) > 0);
+      entradasExcel.forEach(l => {
         linhasEntradaHTML += `
           <tr>
             <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 3px 8px;">${l.descricao}</td>
-            <td style="border-right: 2px solid #000; padding: 3px 8px; text-align: right; ${l.isSaldoAnterior ? 'font-weight: bold;' : ''}">${valEntradaStr}</td>
+            <td style="border-right: 2px solid #000; padding: 3px 8px; text-align: right; ${l.isSaldoAnterior ? 'font-weight: bold;' : ''}">${formatarMoeda(l.entrada)}</td>
             <td style="border-right: 2px solid #000; padding: 3px 8px;"></td>
-            <td style="border-right: 1px solid #000; padding: 3px 8px; text-align: right;">${valSaldoStr}</td>
+            <td style="border-right: 1px solid #000; padding: 3px 8px; text-align: right;">${formatarMoeda(l.saldo)}</td>
           </tr>
         `;
       });
@@ -2523,28 +2340,22 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Linhas de Saídas: traz valor e saldo SOMENTE nas linhas informadas
-      dados.linhasSaida.forEach(l => {
-        const temSaida = l.saida !== null && Number(l.saida) > 0;
-        const corTexto = temSaida ? (l.destaquePreto ? '#000000' : '#dc2626') : '#000000';
+      // Linhas de Saídas: traz SOMENTE as linhas informadas no sistema
+      const saidasExcel = dados.linhasSaida.filter(l => l.saida !== null && Number(l.saida) > 0);
+      saidasExcel.forEach(l => {
+        const corTexto = l.destaquePreto ? '#000000' : '#dc2626';
         linhasSaidaHTML += `
           <tr>
             <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 3px 8px;">${l.descricao}</td>
             <td style="border-right: 2px solid #000; padding: 3px 8px;"></td>
-            <td style="border-right: 2px solid #000; padding: 3px 8px; text-align: right; color: ${corTexto};">${temSaida ? formatarMoeda(l.saida) : ''}</td>
-            <td style="border-right: 1px solid #000; padding: 3px 8px; text-align: right;">${temSaida ? formatarMoeda(l.saldo) : ''}</td>
+            <td style="border-right: 2px solid #000; padding: 3px 8px; text-align: right; color: ${corTexto};">${formatarMoeda(l.saida)}</td>
+            <td style="border-right: 1px solid #000; padding: 3px 8px; text-align: right;">${formatarMoeda(l.saldo)}</td>
           </tr>
         `;
       });
 
-      // Duas linhas inferiores em branco sem repetir saldo
+      // Linha inferior em branco antes dos totais
       linhasSaidaHTML += `
-        <tr>
-          <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 4px 8px;">&nbsp;</td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 1px solid #000;"></td>
-        </tr>
         <tr>
           <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 4px 8px;">&nbsp;</td>
           <td style="border-right: 2px solid #000;"></td>
@@ -2719,6 +2530,321 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       setTimeout(() => {
         window.print();
       }, 200);
+    }
+
+    // ========================================================================
+    // MODAIS E RENDERIZAÇÕES DAS DEMAIS ABAS (DASHBOARD, DÍZIMOS, FLUXO, ETC.)
+    // ========================================================================
+    function abrirModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function fecharModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function abrirModalLancamento(tipo = 'ENTRADA', contaPreId = null, statusPadrao = 'PAGO') {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Perfil sem permissão para lançar.', true);
+        return;
+      }
+      tipoLancamentoModal = tipo;
+      document.getElementById('form-lanc-valor').value = '';
+      document.getElementById('form-lanc-obs').value = '';
+      document.getElementById('form-lanc-identificacao-texto').value = '';
+      document.getElementById('form-lanc-categoria-outros').value = '';
+      document.getElementById('form-lanc-status').value = statusPadrao;
+
+      const hoje = new Date().toISOString().split('T')[0];
+      document.getElementById('form-lanc-data').value = hoje;
+
+      // Preenche dropdown de membros
+      const selMembro = document.getElementById('form-lanc-membro-select');
+      selMembro.innerHTML = '<option value="">-- Selecionar Membro Cadastrado (Opcional) --</option>';
+      estado.membros.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.nome;
+        opt.textContent = `${m.nome} (${m.celula || 'Geral'})`;
+        selMembro.appendChild(opt);
+      });
+
+      alternarTipoLancamento(tipo, contaPreId);
+      abrirModal('modal-lancamento');
+    }
+
+    function alternarTipoLancamento(tipo, contaPreId = null) {
+      tipoLancamentoModal = tipo;
+      const header = document.getElementById('modal-lancamento-header');
+      const titulo = document.getElementById('modal-lancamento-titulo');
+      const btnEnt = document.getElementById('btn-tipo-entrada');
+      const btnSai = document.getElementById('btn-tipo-saida');
+      const btnSalvar = document.getElementById('btn-salvar-lancamento');
+      const labelIdent = document.getElementById('label-identificacao-lancamento');
+      const selMembro = document.getElementById('form-lanc-membro-select');
+
+      if (tipo === 'ENTRADA') {
+        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-emerald-600';
+        titulo.textContent = 'Registrar Nova Entrada (Receita)';
+        btnEnt.className = 'py-2 rounded-lg font-bold bg-white text-emerald-700 shadow-xs';
+        btnSai.className = 'py-2 rounded-lg font-bold text-slate-500';
+        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm';
+        labelIdent.textContent = 'Nome do Dizimista / Identificação';
+        selMembro.classList.remove('hidden');
+      } else {
+        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-rose-600';
+        titulo.textContent = 'Registrar Nova Saída (Despesa)';
+        btnSai.className = 'py-2 rounded-lg font-bold bg-white text-rose-700 shadow-xs';
+        btnEnt.className = 'py-2 rounded-lg font-bold text-slate-500';
+        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm';
+        labelIdent.textContent = 'Favorecido / Fornecedor';
+        selMembro.classList.add('hidden');
+      }
+
+      const selConta = document.getElementById('form-lanc-conta');
+      const contas = estado.planoContas.filter(c => c.tipo === (tipo === 'ENTRADA' ? 'RECEITA' : 'DESPESA'));
+      selConta.innerHTML = contas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('') +
+        `<option value="__OUTROS__">+ Outros (Criar nova linha no Balancete)</option>`;
+
+      if (contaPreId && contas.some(c => c.id === contaPreId)) {
+        selConta.value = contaPreId;
+      }
+      verificarCampoDizimista();
+    }
+
+    function verificarCampoDizimista() {
+      const val = document.getElementById('form-lanc-conta').value;
+      const boxOutros = document.getElementById('box-categoria-outros');
+      if (val === '__OUTROS__') {
+        boxOutros.classList.remove('hidden');
+      } else {
+        boxOutros.classList.add('hidden');
+      }
+    }
+
+    function renderizarDashboard(dados) {
+      document.getElementById('kpi-saldo-anterior').textContent = formatarMoedaRS(dados.saldoAntObj.valor);
+      document.getElementById('kpi-saldo-anterior-label').textContent = dados.saldoAntObj.label || 'Transportado';
+      document.getElementById('kpi-entradas-mes').textContent = formatarMoedaRS(dados.totalEntradasSemSaldoAnt);
+      document.getElementById('kpi-entradas-total').textContent = `Total c/ Saldo Ant.: ${formatarMoedaRS(dados.totalEntradasGeral)}`;
+      document.getElementById('kpi-saidas-mes').textContent = formatarMoedaRS(dados.totalSaidasGeral);
+      const comp = dados.totalEntradasGeral > 0 ? ((dados.totalSaidasGeral / dados.totalEntradasGeral) * 100).toFixed(1) : '0.0';
+      document.getElementById('kpi-comprometimento').textContent = `Comprometimento: ${comp}%`;
+      document.getElementById('kpi-saldo-final').textContent = formatarMoedaRS(dados.saldoFinal);
+
+      const boxComp = document.getElementById('lista-composicao-saidas');
+      const saidasAtivas = dados.linhasSaida.filter(s => s.saida && s.saida > 0);
+      if (saidasAtivas.length === 0) {
+        boxComp.innerHTML = '<p class="text-slate-400">Nenhuma saída lançada nesta competência.</p>';
+      } else {
+        boxComp.innerHTML = saidasAtivas.map(s => {
+          const pct = dados.totalSaidasGeral > 0 ? ((s.saida / dados.totalSaidasGeral) * 100).toFixed(0) : 0;
+          return `
+            <div>
+              <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                <span>${s.descricao}</span>
+                <span>${formatarMoedaRS(s.saida)} (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-rose-600 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      desenharGraficoMensalCanvas();
+    }
+
+    function desenharGraficoMensalCanvas() {
+      const canvas = document.getElementById('canvas-grafico-mensal');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width || 500;
+      canvas.height = rect.height || 240;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const dadosMeses = MESES.map(m => {
+        const d = calcularBalanceteCompetencia(estado.congregacaoId, m, estado.ano || new Date().getFullYear().toString());
+        return { label: m.slice(0, 3), ent: d.totalEntradasSemSaldoAnt, sai: d.totalSaidasGeral };
+      });
+
+      const maxVal = Math.max(100, ...dadosMeses.map(d => Math.max(d.ent, d.sai)));
+      const padL = 45, padB = 28, padT = 16, padR = 12;
+      const areaW = canvas.width - padL - padR;
+      const areaH = canvas.height - padT - padB;
+      const groupW = areaW / 12;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (areaH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(canvas.width - padR, y);
+        ctx.stroke();
+      }
+
+      dadosMeses.forEach((item, idx) => {
+        const xBase = padL + idx * groupW + groupW * 0.18;
+        const barW = groupW * 0.28;
+
+        const hEnt = (item.ent / maxVal) * areaH;
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(xBase, padT + areaH - hEnt, barW, hEnt);
+
+        const hSai = (item.sai / maxVal) * areaH;
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(xBase + barW + 2, padT + areaH - hSai, barW, hSai);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.label, xBase + barW, canvas.height - 8);
+      });
+    }
+
+    function renderizarTabelaDizimos(dados) {
+      const tbody = document.getElementById('tbody-dizimos');
+      const entradas = dados.lancsMes.filter(l => l.tipo === 'ENTRADA');
+      if (entradas.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Nenhum dízimo ou oferta lançado nesta competência.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entradas.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-medium">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
+          <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">${item.categoria}</span></td>
+          <td class="py-3 px-4 font-bold text-slate-800">${item.membroNome}</td>
+          <td class="py-3 px-4 text-slate-500">${item.formaPagamento || '-'}</td>
+          <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatarMoedaRS(item.valor)}</td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="excluirLancamento('${item.id}')" class="text-rose-600 hover:underline font-semibold">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderizarFluxoCaixa(dados) {
+      const tbody = document.getElementById('tbody-fluxo');
+      const lista = [...dados.lancsMes].sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Nenhuma movimentação registrada nesta competência.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded font-bold ${item.tipo === 'ENTRADA' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${item.tipo}
+            </span>
+          </td>
+          <td class="py-3 px-4 font-semibold">${item.categoria}</td>
+          <td class="py-3 px-4">${item.membroNome}</td>
+          <td class="py-3 px-4 text-slate-500">${item.formaPagamento || '-'}</td>
+          <td class="py-3 px-4 text-right font-bold ${item.tipo === 'ENTRADA' ? 'text-emerald-700' : 'text-rose-600'}">
+            ${item.tipo === 'ENTRADA' ? '+' : '-'} ${formatarMoedaRS(item.valor)}
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="excluirLancamento('${item.id}')" class="text-rose-600 hover:underline font-semibold">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderizarContasPagarReceber() {
+      const tbody = document.getElementById('tbody-contas');
+      const lista = estado.lancamentos.filter(l => l.congregacaoId === estado.congregacaoId);
+      if (lista.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Nenhum título agendado ou liquidado.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
+          <td class="py-3 px-4 font-bold ${item.tipo === 'ENTRADA' ? 'text-blue-700' : 'text-amber-700'}">${item.tipo === 'ENTRADA' ? 'A RECEBER' : 'A PAGAR'}</td>
+          <td class="py-3 px-4 font-semibold">${item.categoria}</td>
+          <td class="py-3 px-4">${item.membroNome}</td>
+          <td class="py-3 px-4 text-right font-bold">${formatarMoedaRS(item.valor)}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-0.5 rounded-full font-semibold ${item.status === 'PAGO' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${item.status === 'PAGO' ? 'Liquidado' : 'Pendente'}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${item.status === 'PENDENTE'
+              ? `<button onclick="baixarTituloPendente('${item.id}')" class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold">Dar Baixa</button>`
+              : '<span class="text-slate-400">Integrado</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderizarMembros() {
+      const grid = document.getElementById('grid-membros');
+      if (estado.membros.length === 0) {
+        grid.innerHTML = '<div class="col-span-full bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-400">Nenhum membro cadastrado ainda.</div>';
+        return;
+      }
+      grid.innerHTML = estado.membros.map(m => `
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-slate-900 text-sm">${m.nome}</h3>
+          <p class="text-xs text-slate-500 mt-1">Célula / Info: ${m.celula || 'Geral'}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderizarCongregacoes() {
+      const grid = document.getElementById('grid-congregacoes');
+      grid.innerHTML = estado.congregacoes.map(c => `
+        <div onclick="estado.congregacaoId='${c.id}'; atualizarSelectCongregacoes(); renderizarTudo();" class="p-5 rounded-2xl border-2 cursor-pointer transition ${
+          estado.congregacaoId === c.id ? 'bg-emerald-50/40 border-emerald-600' : 'bg-white border-slate-200'
+        }">
+          <h3 class="font-bold text-slate-900 text-sm">${c.nome}</h3>
+          <p class="text-xs text-slate-500 mt-1">Resp.: ${c.pastor || 'Não informado'}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderizarPlanoContas() {
+      const tbody = document.getElementById('tbody-planocontas');
+      tbody.innerHTML = estado.planoContas.map(pc => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-mono text-slate-500">${pc.codigo || '-'}</td>
+          <td class="py-3 px-4 font-semibold text-slate-900">${pc.nome}</td>
+          <td class="py-3 px-4 text-slate-500">${pc.tipo === 'RECEITA' ? 'Histórico de Entradas' : 'Histórico de Saídas'}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded font-bold ${pc.tipo === 'RECEITA' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${pc.tipo}</span>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="removerContaContabil('${pc.id}')" class="text-rose-600 hover:underline font-semibold">Remover</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderizarAuditoria() {
+      const tbody = document.getElementById('tbody-auditoria');
+      if (estado.auditoria.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Nenhum evento registrado na auditoria ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = estado.auditoria.map(log => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-4 font-mono text-slate-500">${log.dataHora}</td>
+          <td class="py-3 px-4 font-semibold text-slate-800">${log.usuario}</td>
+          <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${log.acao}</span></td>
+          <td class="py-3 px-4 font-medium">${log.entidade}</td>
+          <td class="py-3 px-4 text-slate-600">${log.detalhes}</td>
+        </tr>
+      `).join('');
     }
 
     // Inicializa ao carregar a janela
