@@ -1261,7 +1261,9 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
           if (notificarUsuario) mostrarToast('Conectado ao Supabase! Base inicial criada na nuvem.');
         }
 
-        if (typeof window.supabase !== 'undefined') {
+        // Evita abrir WebSocket Realtime dentro do Canvas/iframe para não disparar SecurityError
+        const isDentroIframe = window.self !== window.top;
+        if (!isDentroIframe && typeof window.supabase !== 'undefined') {
           try {
             supabaseClient = window.supabase.createClient(url, key);
             supabaseClient
