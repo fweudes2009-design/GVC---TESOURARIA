@@ -52,6 +52,19 @@
       font-size: 13px;
     }
 
+    @media (max-width: 640px) {
+      .tabela-gvc {
+        font-size: 11px;
+      }
+      .logo-gvc-oval {
+        width: 104px;
+        height: 62px;
+      }
+      .logo-gvc-oval-inner {
+        font-size: 22px;
+      }
+    }
+
     @media print {
       body * { visibility: hidden; }
       #area-impressao-balancete, #area-impressao-balancete * { visibility: visible; }
@@ -117,22 +130,30 @@
   </div>
 
   <!-- Toast de Notificação -->
-  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold transition-all no-print bg-slate-900 text-white border border-slate-700">
-    <span id="toast-icone" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+  <div id="toast-box" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 hidden items-center gap-3 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold transition-all no-print bg-slate-900 text-white border border-slate-700">
+    <span id="toast-icone" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
     <span id="toast-texto">Operação realizada com sucesso!</span>
   </div>
 
-  <!-- SIDEBAR LATERAL -->
-  <aside class="w-full lg:w-72 bg-slate-900 text-slate-200 flex flex-col shrink-0 no-print">
+  <!-- OVERLAY MOBILE PARA O MENU LATERAL -->
+  <div id="overlay-menu-mobile" onclick="fecharMenuMobile()" class="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs hidden lg:hidden no-print"></div>
+
+  <!-- SIDEBAR LATERAL (DRAWER NO CELULAR / FIXA NO DESKTOP) -->
+  <aside id="sidebar-principal" class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-slate-900 text-slate-200 flex flex-col shrink-0 transform -translate-x-full transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 lg:w-72 no-print">
     <!-- Identidade Visual -->
-    <div class="p-5 border-b border-slate-800 flex items-center gap-3.5">
-      <div class="w-12 h-12 rounded-full bg-black border-2 border-white flex items-center justify-center shrink-0 shadow">
-        <span class="text-white font-black tracking-tighter text-base">GVC</span>
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5 overflow-hidden">
+        <div class="w-11 h-11 rounded-full bg-black border-2 border-white flex items-center justify-center shrink-0 shadow">
+          <span class="text-white font-black tracking-tighter text-base">GVC</span>
+        </div>
+        <div class="overflow-hidden">
+          <h1 class="font-bold text-white text-sm truncate">GVC TESOURARIA</h1>
+          <p class="text-[11px] tracking-widest text-slate-400 uppercase">Igreja em Células</p>
+        </div>
       </div>
-      <div class="overflow-hidden">
-        <h1 class="font-bold text-white text-sm truncate">GVC TESOURARIA</h1>
-        <p class="text-[11px] tracking-widest text-slate-400 uppercase">Igreja em Células</p>
-      </div>
+      <button type="button" onclick="fecharMenuMobile()" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800" aria-label="Fechar menu">
+        <i class="fas fa-times text-base"></i>
+      </button>
     </div>
 
     <!-- Perfil RBAC -->
@@ -201,89 +222,102 @@
   <!-- CONTEÚDO PRINCIPAL -->
   <div class="flex-1 flex flex-col min-w-0">
     <!-- BARRA SUPERIOR -->
-    <header class="bg-white border-b border-slate-200 px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 no-print">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <!-- Seletor de Congregação -->
-        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-          <span class="text-[11px] font-semibold text-slate-400">Unidade:</span>
-          <select id="select-congregacao" onchange="trocarContexto()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none"></select>
+    <header class="bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-8 py-3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5 sticky top-0 z-30 no-print">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Botão Hambúrguer Mobile + Marca -->
+        <div class="flex items-center gap-2.5 lg:hidden">
+          <button type="button" onclick="abrirMenuMobile()" class="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition" aria-label="Abrir menu">
+            <i class="fas fa-bars text-sm"></i>
+          </button>
+          <span class="font-extrabold text-slate-900 text-sm tracking-tight">GVC Tesouraria</span>
         </div>
 
-        <!-- Seletor de Competência (Mês / Ano) -->
-        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-          <span class="text-[11px] font-semibold text-slate-400">Competência:</span>
-          <select id="select-mes" onchange="trocarContexto()" class="bg-transparent text-xs font-bold text-emerald-700 focus:outline-none">
-            <option value="" selected>Selecione o mês</option>
-            <option value="JANEIRO">JANEIRO</option>
-            <option value="FEVEREIRO">FEVEREIRO</option>
-            <option value="MARÇO">MARÇO</option>
-            <option value="ABRIL">ABRIL</option>
-            <option value="MAIO">MAIO</option>
-            <option value="JUNHO">JUNHO</option>
-            <option value="JULHO">JULHO</option>
-            <option value="AGOSTO">AGOSTO</option>
-            <option value="SETEMBRO">SETEMBRO</option>
-            <option value="OUTUBRO">OUTUBRO</option>
-            <option value="NOVEMBRO">NOVEMBRO</option>
-            <option value="DEZEMBRO">DEZEMBRO</option>
-          </select>
-          <span class="text-slate-400">/</span>
-          <input id="input-ano" type="text" value="" placeholder="Ano" maxlength="4" onchange="trocarContexto()" class="w-12 bg-transparent text-xs font-bold text-slate-800 text-center focus:outline-none" />
+        <!-- Seletor de Congregação e Competência -->
+        <div class="flex flex-wrap items-center gap-2 flex-1 justify-end sm:justify-start">
+          <!-- Seletor de Congregação -->
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 max-w-[190px] sm:max-w-none">
+            <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline">Unidade:</span>
+            <select id="select-congregacao" onchange="trocarContexto()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none truncate w-full"></select>
+          </div>
+
+          <!-- Seletor de Competência (Mês / Ano) -->
+          <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-slate-400 hidden md:inline">Competência:</span>
+            <select id="select-mes" onchange="trocarContexto()" class="bg-transparent text-xs font-bold text-emerald-700 focus:outline-none">
+              <option value="" selected>Mês</option>
+              <option value="JANEIRO">JANEIRO</option>
+              <option value="FEVEREIRO">FEVEREIRO</option>
+              <option value="MARÇO">MARÇO</option>
+              <option value="ABRIL">ABRIL</option>
+              <option value="MAIO">MAIO</option>
+              <option value="JUNHO">JUNHO</option>
+              <option value="JULHO">JULHO</option>
+              <option value="AGOSTO">AGOSTO</option>
+              <option value="SETEMBRO">SETEMBRO</option>
+              <option value="OUTUBRO">OUTUBRO</option>
+              <option value="NOVEMBRO">NOVEMBRO</option>
+              <option value="DEZEMBRO">DEZEMBRO</option>
+            </select>
+            <span class="text-slate-400">/</span>
+            <input id="input-ano" type="text" inputmode="numeric" value="" placeholder="Ano" maxlength="4" onchange="trocarContexto()" class="w-11 bg-transparent text-xs font-bold text-slate-800 text-center focus:outline-none" />
+          </div>
         </div>
       </div>
 
-      <!-- Botões de Ação -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="abrirModalLancamento('ENTRADA')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+      <!-- Botões de Ação (Grade adaptada no celular) -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+        <button onclick="abrirModalLancamento('ENTRADA')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2.5 sm:py-2 rounded-xl shadow-sm transition text-center">
           + Nova Entrada
         </button>
-        <button onclick="abrirModalLancamento('SAIDA')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+        <button onclick="abrirModalLancamento('SAIDA')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-2.5 sm:py-2 rounded-xl shadow-sm transition text-center">
           + Nova Saída
         </button>
-        <button onclick="abrirModalImportacao()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-xl transition">
-          Importar Planilha
-        </button>
-        <button onclick="exportarPlanilhaExcelCSV()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">
-          Exportar Excel
-        </button>
-        <button onclick="imprimirPDF()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-xl transition">
-          Imprimir / PDF
-        </button>
+        <div class="col-span-2 grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
+          <button onclick="abrirModalImportacao()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] sm:text-xs font-semibold px-2.5 py-2 rounded-xl transition text-center truncate">
+            Importar
+          </button>
+          <button onclick="exportarPlanilhaExcelCSV()" class="bg-slate-800 hover:bg-slate-900 text-white text-[11px] sm:text-xs font-semibold px-2.5 py-2 rounded-xl transition text-center truncate">
+            Excel
+          </button>
+          <button onclick="imprimirPDF()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] sm:text-xs font-semibold px-2.5 py-2 rounded-xl transition text-center truncate">
+            PDF / Impr.
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- ÁREA DE VISUALIZAÇÃO DAS ABAS -->
-    <main class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
+    <main class="flex-1 p-3 sm:p-4 lg:p-8 max-w-7xl w-full mx-auto">
 
       <!-- ==================================================================
            ABA 1: PRESTAÇÃO DE CONTAS (BALANCETE OFICIAL GVC)
       ================================================================== -->
       <section id="view-balancete" class="aba-view space-y-6">
         <!-- Barra de Ferramentas Contábeis -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 no-print">
+        <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Prestação de Contas Mensal — Balancete Oficial GVC</h2>
-            <p class="text-xs text-slate-500">Clique em qualquer linha de Entrada ou Saída para lançar valores, ou edite o Saldo Anterior.</p>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Prestação de Contas Mensal — Balancete Oficial GVC</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Clique em qualquer linha de Entrada ou Saída para lançar valores, ou edite o Saldo Anterior.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="editarSaldoAnterior()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition">
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+            <button onclick="editarSaldoAnterior()" class="px-3 py-2.5 sm:py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold transition text-center">
               Editar Saldo Anterior
             </button>
-            <button onclick="abrirModalSupervisaoGVC()" class="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold transition">
+            <button onclick="abrirModalSupervisaoGVC()" class="px-3 py-2.5 sm:py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-semibold transition text-center">
               Calcular 10% Supervisão GVC
             </button>
-            <button onclick="transportarSaldoProximoMes()" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-semibold transition">
+            <button onclick="transportarSaldoProximoMes()" class="px-3 py-2.5 sm:py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-xl text-xs font-semibold transition text-center">
               Transportar Saldo p/ Próximo Mês &rarr;
             </button>
           </div>
         </div>
 
         <!-- FOLHA OFICIAL DO BALANCETE -->
-        <div id="area-impressao-balancete" class="folha-balancete shadow-lg max-w-4xl mx-auto p-6 sm:p-10">
+        <div id="area-impressao-balancete" class="folha-balancete shadow-lg max-w-4xl mx-auto p-3.5 sm:p-6 md:p-10">
           <!-- Cabeçalho com Logotipo Circular GVC -->
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6">
             <div class="flex flex-col items-center">
-              <div class="logo-gvc-oval">
+              <div class="logo-gvc-oval shadow-sm">
                 <div class="logo-gvc-oval-inner">GVC</div>
               </div>
               <span class="text-[10px] tracking-[0.2em] font-semibold mt-1.5 text-black uppercase">
@@ -292,10 +326,10 @@
             </div>
 
             <div class="text-center flex-1">
-              <h1 id="folha-titulo-igreja" class="text-lg sm:text-xl font-bold tracking-wide uppercase">
+              <h1 id="folha-titulo-igreja" class="text-base sm:text-xl font-bold tracking-wide uppercase">
                 GVC EMBU (SÃO PAULO / SP)
               </h1>
-              <h2 id="folha-titulo-periodo" class="text-base sm:text-lg font-bold mt-3">
+              <h2 id="folha-titulo-periodo" class="text-sm sm:text-lg font-bold mt-2 sm:mt-3">
                 Balancete
               </h2>
             </div>
@@ -330,7 +364,7 @@
           </div>
 
           <!-- Assinaturas para Prestação de Contas -->
-          <div class="grid grid-cols-3 gap-6 mt-12 pt-4 text-center text-[11px]">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 sm:mt-12 pt-4 text-center text-[11px]">
             <div class="border-t border-black pt-1">
               <p class="font-bold">Tesoureiro(a) Local</p>
               <p class="text-slate-600">Conferência Financeira</p>
@@ -1796,11 +1830,11 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
           }).join('');
 
           boxDetalhes.innerHTML = `
-            <div class="border-2 border-black">
+            <div class="border-2 border-black overflow-x-auto">
               <div class="border-b-2 border-black py-1 px-2 text-center font-bold text-xs sm:text-sm uppercase bg-slate-100">
                 Detalhamento de Contribuintes, Dizimistas e Pagamentos (${estado.mes || '---'} / ${estado.ano || '--'})
               </div>
-              <table class="w-full border-collapse text-xs">
+              <table class="w-full min-w-[540px] border-collapse text-xs">
                 <thead>
                   <tr class="border-b border-black font-bold bg-slate-50">
                     <th class="border-r border-black py-1 px-2 text-center w-[15%]">Data Pagto</th>
@@ -2090,514 +2124,41 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     }
 
     // ========================================================================
-    // CADASTROS AUXILIARES (MEMBROS, CONGREGAÇÕES, PLANO DE CONTAS)
+    // NAVEGAÇÃO E CONTEXTO
     // ========================================================================
-    function abrirModalMembro() {
-      document.getElementById('modal-gen-tipo').value = 'MEMBRO';
-      document.getElementById('modal-gen-titulo').textContent = 'Cadastrar Novo Membro / Dizimista';
-      document.getElementById('modal-gen-label1').textContent = 'Nome Completo do Membro';
-      document.getElementById('modal-gen-campo1').value = '';
-      document.getElementById('modal-gen-label2').textContent = 'Célula / Telefone';
-      document.getElementById('modal-gen-campo2').value = '';
-      document.getElementById('modal-gen-box3').classList.add('hidden');
-      abrirModal('modal-cadastro-generico');
+    function abrirMenuMobile() {
+      const sidebar = document.getElementById('sidebar-principal');
+      const overlay = document.getElementById('overlay-menu-mobile');
+      if (sidebar) sidebar.classList.remove('-translate-x-full');
+      if (overlay) overlay.classList.remove('hidden');
     }
 
-    function abrirModalCongregacao() {
-      document.getElementById('modal-gen-tipo').value = 'CONGREGACAO';
-      document.getElementById('modal-gen-titulo').textContent = 'Cadastrar Nova Congregação / Unidade';
-      document.getElementById('modal-gen-label1').textContent = 'Nome da Congregação (Ex: GVC CAMPO LIMPO)';
-      document.getElementById('modal-gen-campo1').value = '';
-      document.getElementById('modal-gen-label2').textContent = 'Pastor / Líder Responsável';
-      document.getElementById('modal-gen-campo2').value = '';
-      document.getElementById('modal-gen-box3').classList.add('hidden');
-      abrirModal('modal-cadastro-generico');
+    function fecharMenuMobile() {
+      const sidebar = document.getElementById('sidebar-principal');
+      const overlay = document.getElementById('overlay-menu-mobile');
+      if (sidebar) sidebar.classList.add('-translate-x-full');
+      if (overlay) overlay.classList.add('hidden');
     }
 
-    function abrirModalContaContabil() {
-      document.getElementById('modal-gen-tipo').value = 'CONTA';
-      document.getElementById('modal-gen-titulo').textContent = 'Adicionar Nova Linha no Balancete';
-      document.getElementById('modal-gen-label1').textContent = 'Nome da Rubrica (Ex: Oferta Missões, Manutenção Som)';
-      document.getElementById('modal-gen-campo1').value = '';
-      document.getElementById('modal-gen-label2').textContent = 'Código Contábil (Opcional)';
-      document.getElementById('modal-gen-campo2').value = '';
-      document.getElementById('modal-gen-box3').classList.remove('hidden');
-      abrirModal('modal-cadastro-generico');
-    }
+    function mudarAba(nomeAba) {
+      document.querySelectorAll('.aba-view').forEach(el => el.classList.add('hidden'));
+      const alvo = document.getElementById('view-' + nomeAba);
+      if (alvo) alvo.classList.remove('hidden');
 
-    function salvarCadastroGenerico(e) {
-      e.preventDefault();
-      const tipo = document.getElementById('modal-gen-tipo').value;
-      const c1 = document.getElementById('modal-gen-campo1').value.trim();
-      const c2 = document.getElementById('modal-gen-campo2').value.trim();
-      const c3 = document.getElementById('modal-gen-campo3').value;
-
-      if (tipo === 'MEMBRO') {
-        estado.membros.push({
-          id: 'mem-' + Date.now(),
-          nome: c1,
-          celula: c2 || 'Geral',
-          telefone: ''
-        });
-        registrarAuditoria('NOVO MEMBRO', c1, `Célula: ${c2}`);
-        mostrarToast('Membro cadastrado com sucesso!');
-      } else if (tipo === 'CONGREGACAO') {
-        const novoId = 'cong-' + Date.now();
-        estado.congregacoes.push({
-          id: novoId,
-          nome: c1.toUpperCase(),
-          tipo: 'Congregação',
-          pastor: c2 || '',
-          cidade: ''
-        });
-        atualizarSelectCongregacoes();
-        registrarAuditoria('NOVA CONGREGAÇÃO', c1.toUpperCase(), `Pastor: ${c2}`);
-        mostrarToast('Congregação cadastrada!');
-      } else if (tipo === 'CONTA') {
-        estado.planoContas.push({
-          id: 'pc-' + Date.now(),
-          codigo: c2 || '',
-          nome: c1,
-          tipo: c3,
-          ordem: estado.planoContas.length + 1
-        });
-        registrarAuditoria('PLANO DE CONTAS', c1, `Nova linha (${c3}) adicionada ao Balancete.`);
-        mostrarToast('Nova linha adicionada ao Balancete!');
-      }
-
-      salvarEstado();
-      fecharModal('modal-cadastro-generico');
-      renderizarTudo();
-    }
-
-    function removerContaContabil(id) {
-      if (!PERFIS[estado.perfil].podeEditar) {
-        mostrarToast('Sem permissão.', true);
-        return;
-      }
-      estado.planoContas = estado.planoContas.filter(pc => pc.id !== id);
-      salvarEstado();
-      renderizarTudo();
-      mostrarToast('Linha removida do Plano de Contas.');
-    }
-
-    // ========================================================================
-    // IMPORTAÇÃO E EXPORTAÇÃO DE PLANILHAS + IMPRESSÃO PDF
-    // ========================================================================
-    function abrirModalImportacao() {
-      document.getElementById('textarea-importacao').value = '';
-      abrirModal('modal-importacao');
-    }
-
-    function lerArquivoCSV(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        document.getElementById('textarea-importacao').value = e.target.result;
-      };
-      reader.readAsText(file, 'UTF-8');
-    }
-
-    function processarImportacaoTexto() {
-      const texto = document.getElementById('textarea-importacao').value.trim();
-      if (!texto) {
-        mostrarToast('Cole ou carregue os dados da planilha primeiro.', true);
-        return;
-      }
-
-      const linhas = texto.split(/\r?\n/);
-      let importados = 0;
-      const mesNum = String(MESES.indexOf(estado.mes) + 1).padStart(2, '0');
-
-      linhas.forEach(linha => {
-        const partes = linha.split(/[;\t]/).map(p => p.trim()).filter(Boolean);
-        if (partes.length < 2) return;
-
-        const desc = partes[0];
-        // Procura o primeiro número válido na linha
-        let valorEncontrado = null;
-        for (let i = 1; i < partes.length; i++) {
-          const limpo = partes[i].replace(/R\$/g, '').replace(/\./g, '').replace(',', '.').trim();
-          const num = parseFloat(limpo);
-          if (!isNaN(num) && num > 0) {
-            valorEncontrado = num;
-            break;
-          }
-        }
-
-        if (valorEncontrado === null) return;
-
-        if (desc.toLowerCase().includes('saldo anterior')) {
-          const chave = `${estado.congregacaoId}_${estado.mes}_${estado.ano}`;
-          estado.saldosAnteriores[chave] = { label: desc, valor: valorEncontrado };
-          importados++;
-          return;
-        }
-
-        const contaMatch = estado.planoContas.find(
-          c => c.nome.toLowerCase() === desc.toLowerCase() || desc.toLowerCase().includes(c.nome.toLowerCase())
-        );
-
-        if (contaMatch) {
-          estado.lancamentos.unshift({
-            id: 'imp-' + Date.now() + '-' + importados,
-            data: `2026-${mesNum}-15`,
-            mes: estado.mes,
-            ano: estado.ano,
-            congregacaoId: estado.congregacaoId,
-            tipo: contaMatch.tipo === 'RECEITA' ? 'ENTRADA' : 'SAIDA',
-            contaId: contaMatch.id,
-            categoria: contaMatch.nome,
-            membroNome: 'Importado via Planilha',
-            formaPagamento: 'Transferência',
-            valor: valorEncontrado,
-            status: 'PAGO',
-            obs: 'Importação de planilha'
-          });
-          importados++;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.aba === nomeAba) {
+          btn.classList.remove('text-slate-300', 'hover:bg-slate-800');
+          btn.classList.add('bg-emerald-600', 'text-white', 'shadow');
+        } else {
+          btn.classList.remove('bg-emerald-600', 'text-white', 'shadow');
+          btn.classList.add('text-slate-300', 'hover:bg-slate-800');
         }
       });
 
-      registrarAuditoria('IMPORTAÇÃO', `${estado.mes}/${estado.ano}`, `${importados} registro(s) importado(s) da planilha.`);
-      salvarEstado();
-      fecharModal('modal-importacao');
-      renderizarTudo();
-      mostrarToast(`${importados} registro(s) importado(s) com sucesso!`);
-    }
+      fecharMenuMobile();
 
-    function exportarPlanilhaExcelCSV() {
-      const cong = estado.congregacoes.find(c => c.id === estado.congregacaoId) || estado.congregacoes[0];
-      const dados = calcularBalanceteCompetencia(estado.congregacaoId, estado.mes, estado.ano);
-      const pastorNome = cong && cong.pastor ? cong.pastor : 'Pastor Responsável';
-      const periodoTexto = (estado.mes || estado.ano) ? `Balancete (${estado.mes || '---'} / ${estado.ano || '--'})` : 'Balancete';
-
-      // Constrói linhas de Entrada exibindo SOMENTE as categorias com valor lançado
-      let linhasEntradaHTML = `
-        <tr>
-          <td style="border: 2px solid #000; font-weight: bold; text-align: center; font-size: 13pt; padding: 4px 8px;">Histórico de Entradas</td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-top: 1px solid #000; border-right: 1px solid #000;"></td>
-        </tr>
-      `;
-
-      const entradasExcel = dados.linhasEntrada.filter(l => Number(l.entrada || 0) > 0);
-      entradasExcel.forEach(l => {
-        linhasEntradaHTML += `
-          <tr>
-            <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 3px 8px;">${l.descricao}</td>
-            <td style="border-right: 2px solid #000; padding: 3px 8px; text-align: right; ${l.isSaldoAnterior ? 'font-weight: bold;' : ''}">${formatarMoeda(l.entrada)}</td>
-            <td style="border-right: 2px solid #000; padding: 3px 8px;"></td>
-            <td style="border-right: 1px solid #000; padding: 3px 8px; text-align: right;">${formatarMoeda(l.saldo)}</td>
-          </tr>
-        `;
-      });
-
-      // Linha divisória em branco (sem repetir saldo)
-      linhasEntradaHTML += `
-        <tr>
-          <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 6px 8px;">&nbsp;</td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 1px solid #000;"></td>
-        </tr>
-      `;
-
-      // Cabeçalho Histórico de Saídas (sem repetir saldo)
-      let linhasSaidaHTML = `
-        <tr>
-          <td style="border: 2px solid #000; font-weight: bold; text-align: center; font-size: 13pt; padding: 4px 8px;">Histórico de Saídas</td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 1px solid #000;"></td>
-        </tr>
-      `;
-
-      // Linhas de Saídas: traz SOMENTE as linhas informadas no sistema
-      const saidasExcel = dados.linhasSaida.filter(l => l.saida !== null && Number(l.saida) > 0);
-      saidasExcel.forEach(l => {
-        const corTexto = l.destaquePreto ? '#000000' : '#dc2626';
-        linhasSaidaHTML += `
-          <tr>
-            <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 3px 8px;">${l.descricao}</td>
-            <td style="border-right: 2px solid #000; padding: 3px 8px;"></td>
-            <td style="border-right: 2px solid #000; padding: 3px 8px; text-align: right; color: ${corTexto};">${formatarMoeda(l.saida)}</td>
-            <td style="border-right: 1px solid #000; padding: 3px 8px; text-align: right;">${formatarMoeda(l.saldo)}</td>
-          </tr>
-        `;
-      });
-
-      // Linha inferior em branco antes dos totais
-      linhasSaidaHTML += `
-        <tr>
-          <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 4px 8px;">&nbsp;</td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 2px solid #000;"></td>
-          <td style="border-right: 1px solid #000;"></td>
-        </tr>
-      `;
-
-      // Tabela de Identificação de Dizimistas e Lançamentos (inclui liquidados e agendados/pendentes da competência)
-      const todosLancsCompetencia = estado.lancamentos.filter(
-        l => l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano
-      );
-      let linhasDetalhesHTML = '';
-      if (todosLancsCompetencia.length === 0) {
-        linhasDetalhesHTML = `<tr><td colspan="7" style="border: 1px solid #cbd5e1; padding: 6px; text-align: center; color: #64748b;">Nenhum lançamento individual registrado nesta competência.</td></tr>`;
-      } else {
-        todosLancsCompetencia.forEach(item => {
-          const statusTexto = item.status === 'PAGO' ? 'Liquidado' : 'Pendente (Agendado)';
-          linhasDetalhesHTML += `
-            <tr>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px;">${item.data.split('-').reverse().join('/')}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px; font-weight: bold;">${item.tipo}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px;">${item.categoria}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px;">${item.membroNome}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px;">${item.formaPagamento}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px;">${statusTexto}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 5px 8px; text-align: right; font-weight: bold;">${formatarMoeda(item.valor)}</td>
-            </tr>
-          `;
-        });
-      }
-
-      const htmlExcel = `
-        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-        <head>
-          <meta charset="UTF-8" />
-          <!--[if gte mso 9]>
-          <xml>
-            <x:ExcelWorkbook>
-              <x:ExcelWorksheets>
-                <x:ExcelWorksheet>
-                  <x:Name>Balancete_${estado.mes || 'GVC'}</x:Name>
-                  <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
-                </x:ExcelWorksheet>
-              </x:ExcelWorksheets>
-            </x:ExcelWorkbook>
-          </xml>
-          <![endif]-->
-        </head>
-        <body style="font-family: Arial, Helvetica, sans-serif; color: #000000;">
-          <table style="border-collapse: collapse; width: 760px; border: 2px solid #000000;">
-            <!-- Cabeçalho com Logo GVC e Título -->
-            <tr>
-              <td style="padding: 14px 12px 4px 12px; text-align: center; vertical-align: middle;">
-                <table style="margin: 0 auto; border-collapse: collapse;">
-                  <tr>
-                    <td style="background-color: #000000; color: #ffffff; border: 3px solid #000000; border-radius: 50px; padding: 10px 24px; font-size: 22pt; font-weight: 900; text-align: center; letter-spacing: 1px;">
-                      GVC
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="font-size: 7.5pt; font-weight: bold; letter-spacing: 2px; text-align: center; padding-top: 4px;">
-                      IGREJA EM CÉLULAS
-                    </td>
-                  </tr>
-                </table>
-              </td>
-              <td colspan="3" style="padding: 14px 12px; text-align: center; vertical-align: middle;">
-                <div style="font-size: 14pt; font-weight: bold; text-transform: uppercase;">${cong.nome}</div>
-                <div style="font-size: 12pt; font-weight: bold; margin-top: 10px;">${periodoTexto}</div>
-              </td>
-            </tr>
-
-            <!-- Cabeçalho Colunas -->
-            <tr>
-              <th style="width: 340px;"></th>
-              <th style="width: 140px; border-top: 2px solid #000; border-left: 2px solid #000; border-right: 2px solid #000; padding: 6px 8px; text-align: center; font-weight: bold; font-size: 12pt;">ENTRADAS</th>
-              <th style="width: 140px; border-top: 2px solid #000; border-right: 2px solid #000; padding: 6px 8px; text-align: center; font-weight: bold; font-size: 12pt;">SAÍDAS</th>
-              <th style="width: 140px; border-top: 1px solid #000; border-right: 1px solid #000; padding: 6px 8px; text-align: center; font-weight: bold; font-size: 12pt;">SALDO</th>
-            </tr>
-
-            ${linhasEntradaHTML}
-            ${linhasSaidaHTML}
-
-            <!-- Totais e Fechamento -->
-            <tr style="border-top: 2px solid #000; font-weight: bold;">
-              <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 4px 8px; text-align: center;">SALDO MÊS</td>
-              <td style="border-right: 2px solid #000;"></td>
-              <td style="border-right: 2px solid #000;"></td>
-              <td style="border-right: 2px solid #000; padding: 4px 8px; text-align: right;">${formatarMoeda(dados.saldoFinal)}</td>
-            </tr>
-            <tr style="border-top: 2px solid #000; font-weight: bold;">
-              <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 4px 8px; text-align: center;">TOTAL (ENTRADAS)</td>
-              <td style="border-right: 2px solid #000; padding: 4px 8px; text-align: right; color: #1e3a8a;">${formatarMoeda(dados.totalEntradasGeral)}</td>
-              <td style="border-right: 2px solid #000;"></td>
-              <td style="border-right: 2px solid #000; padding: 4px 8px; text-align: right;">${formatarMoeda(dados.totalEntradasGeral)}</td>
-            </tr>
-            <tr style="border-top: 2px solid #000; font-weight: bold;">
-              <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 4px 8px; text-align: center;">TOTAL (SAÍDAS)</td>
-              <td style="border-right: 2px solid #000;"></td>
-              <td style="border-right: 2px solid #000; padding: 4px 8px; text-align: right; color: #dc2626;">${formatarMoeda(dados.totalSaidasGeral)}</td>
-              <td style="border-right: 2px solid #000; padding: 4px 8px; text-align: right; color: #dc2626;">${formatarMoeda(dados.totalSaidasGeral)}</td>
-            </tr>
-            <tr style="border-top: 2px solid #000; border-bottom: 2px solid #000; font-weight: bold;">
-              <td style="border-left: 2px solid #000; border-right: 2px solid #000; padding: 6px 8px; text-align: center;">SALDO A TRANSPORTAR</td>
-              <td style="border-right: 2px solid #000;"></td>
-              <td style="border-right: 2px solid #000;"></td>
-              <td style="border-right: 2px solid #000; padding: 6px 8px; text-align: right; font-size: 12pt;">${formatarMoeda(dados.saldoFinal)}</td>
-            </tr>
-
-            <!-- Assinaturas -->
-            <tr><td colspan="4" style="padding: 18px;"></td></tr>
-            <tr>
-              <td style="text-align: center; font-size: 9pt; padding: 6px;">
-                ___________________________<br/>
-                <strong>Tesoureiro(a) Local</strong><br/>
-                Conferência Financeira
-              </td>
-              <td style="text-align: center; font-size: 9pt; padding: 6px;">
-                ___________________________<br/>
-                <strong>Pastor Responsável</strong><br/>
-                ${pastorNome}
-              </td>
-              <td colspan="2" style="text-align: center; font-size: 9pt; padding: 6px;">
-                ___________________________<br/>
-                <strong>Conselho Fiscal</strong><br/>
-                Visto e Aprovação
-              </td>
-            </tr>
-          </table>
-
-          <br/><br/>
-
-          <!-- Seção de Identificação de Dizimistas e Lançamentos -->
-          <table style="border-collapse: collapse; width: 760px; font-size: 10pt;">
-            <tr>
-              <th colspan="7" style="background-color: #0f172a; color: #ffffff; padding: 8px; text-align: left;">
-                IDENTIFICAÇÃO DE DIZIMISTAS E LANÇAMENTOS (${estado.mes || '---'}/${estado.ano || '--'})
-              </th>
-            </tr>
-            <tr style="background-color: #f1f5f9; font-weight: bold;">
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left;">Data</th>
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left;">Tipo</th>
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left;">Categoria</th>
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left;">Nome do Dizimista / Identificação</th>
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left;">Forma Pagto</th>
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left;">Situação</th>
-              <th style="border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right;">Valor (R$)</th>
-            </tr>
-            ${linhasDetalhesHTML}
-          </table>
-        </body>
-        </html>
-      `;
-
-      const blob = new Blob(['\uFEFF', htmlExcel], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `Balancete_GVC_${estado.mes || 'Periodo'}_${estado.ano || 'Atual'}.xls`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      registrarAuditoria('EXPORTAÇÃO EXCEL', `Balancete ${estado.mes}/${estado.ano}`, 'Planilha Excel gerada com estrutura visual GVC e apenas valores lançados.');
-      salvarEstado();
-      mostrarToast('Planilha Excel exportada com sucesso!');
-    }
-
-    function imprimirPDF() {
-      mudarAba('balancete');
-      setTimeout(() => {
-        window.print();
-      }, 200);
-    }
-
-    // ========================================================================
-    // MODAIS E RENDERIZAÇÕES DAS DEMAIS ABAS (DASHBOARD, DÍZIMOS, FLUXO, ETC.)
-    // ========================================================================
-    function abrirModal(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function fecharModal(id) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function abrirModalLancamento(tipo = 'ENTRADA', contaPreId = null, statusPadrao = 'PAGO') {
-      if (!PERFIS[estado.perfil].podeEditar) {
-        mostrarToast('Perfil sem permissão para lançar.', true);
-        return;
-      }
-      tipoLancamentoModal = tipo;
-      document.getElementById('form-lanc-valor').value = '';
-      document.getElementById('form-lanc-obs').value = '';
-      document.getElementById('form-lanc-identificacao-texto').value = '';
-      document.getElementById('form-lanc-categoria-outros').value = '';
-      document.getElementById('form-lanc-status').value = statusPadrao;
-
-      const hoje = new Date().toISOString().split('T')[0];
-      document.getElementById('form-lanc-data').value = hoje;
-
-      // Preenche dropdown de membros
-      const selMembro = document.getElementById('form-lanc-membro-select');
-      selMembro.innerHTML = '<option value="">-- Selecionar Membro Cadastrado (Opcional) --</option>';
-      estado.membros.forEach(m => {
-        const opt = document.createElement('option');
-        opt.value = m.nome;
-        opt.textContent = `${m.nome} (${m.celula || 'Geral'})`;
-        selMembro.appendChild(opt);
-      });
-
-      alternarTipoLancamento(tipo, contaPreId);
-      abrirModal('modal-lancamento');
-    }
-
-    function alternarTipoLancamento(tipo, contaPreId = null) {
-      tipoLancamentoModal = tipo;
-      const header = document.getElementById('modal-lancamento-header');
-      const titulo = document.getElementById('modal-lancamento-titulo');
-      const btnEnt = document.getElementById('btn-tipo-entrada');
-      const btnSai = document.getElementById('btn-tipo-saida');
-      const btnSalvar = document.getElementById('btn-salvar-lancamento');
-      const labelIdent = document.getElementById('label-identificacao-lancamento');
-      const selMembro = document.getElementById('form-lanc-membro-select');
-
-      if (tipo === 'ENTRADA') {
-        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-emerald-600';
-        titulo.textContent = 'Registrar Nova Entrada (Receita)';
-        btnEnt.className = 'py-2 rounded-lg font-bold bg-white text-emerald-700 shadow-xs';
-        btnSai.className = 'py-2 rounded-lg font-bold text-slate-500';
-        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm';
-        labelIdent.textContent = 'Nome do Dizimista / Identificação';
-        selMembro.classList.remove('hidden');
-      } else {
-        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-rose-600';
-        titulo.textContent = 'Registrar Nova Saída (Despesa)';
-        btnSai.className = 'py-2 rounded-lg font-bold bg-white text-rose-700 shadow-xs';
-        btnEnt.className = 'py-2 rounded-lg font-bold text-slate-500';
-        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm';
-        labelIdent.textContent = 'Favorecido / Fornecedor';
-        selMembro.classList.add('hidden');
-      }
-
-      const selConta = document.getElementById('form-lanc-conta');
-      const contas = estado.planoContas.filter(c => c.tipo === (tipo === 'ENTRADA' ? 'RECEITA' : 'DESPESA'));
-      selConta.innerHTML = contas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('') +
-        `<option value="__OUTROS__">+ Outros (Criar nova linha no Balancete)</option>`;
-
-      if (contaPreId && contas.some(c => c.id === contaPreId)) {
-        selConta.value = contaPreId;
-      }
-      verificarCampoDizimista();
-    }
-
-    function verificarCampoDizimista() {
-      const val = document.getElementById('form-lanc-conta').value;
-      const boxOutros = document.getElementById('box-categoria-outros');
-      if (val === '__OUTROS__') {
-        boxOutros.classList.remove('hidden');
-      } else {
-        boxOutros.classList.add('hidden');
+      if (nomeAba === 'dashboard') {
+        setTimeout(desenharGraficoMensalCanvas, 50);
       }
     }
 
