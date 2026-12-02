@@ -80,7 +80,6 @@
       .no-print { display: none !important; }
     }
 
-    /* Barra de rolagem sutil */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -208,7 +207,7 @@
     <!-- Rodapé Sidebar -->
     <div class="p-4 border-t border-slate-800 space-y-2">
       <button onclick="sairDoSistema()" class="w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-xl text-[11px] font-semibold transition">
-        Sair (Bloquer Tela)
+        Sair (Bloquear Tela)
       </button>
       <button onclick="zerarCompetenciaAtual()" class="w-full py-2 px-3 bg-slate-950 hover:bg-amber-950/60 text-slate-300 hover:text-amber-300 border border-slate-800 rounded-xl text-[11px] font-semibold transition">
         Zerar Competência Atual
@@ -234,13 +233,11 @@
 
         <!-- Seletor de Congregação e Competência -->
         <div class="flex flex-wrap items-center gap-2 flex-1 justify-end sm:justify-start">
-          <!-- Seletor de Congregação -->
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 max-w-[190px] sm:max-w-none">
             <span class="text-[11px] font-semibold text-slate-400 hidden sm:inline">Unidade:</span>
             <select id="select-congregacao" onchange="trocarContexto()" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none truncate w-full"></select>
           </div>
 
-          <!-- Seletor de Competência (Mês / Ano) -->
           <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
             <span class="text-[11px] font-semibold text-slate-400 hidden md:inline">Competência:</span>
             <select id="select-mes" onchange="trocarContexto()" class="bg-transparent text-xs font-bold text-emerald-700 focus:outline-none">
@@ -264,7 +261,7 @@
         </div>
       </div>
 
-      <!-- Botões de Ação (Grade adaptada no celular) -->
+      <!-- Botões de Ação -->
       <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
         <button onclick="abrirModalLancamento('ENTRADA')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2.5 sm:py-2 rounded-xl shadow-sm transition text-center">
           + Nova Entrada
@@ -293,7 +290,6 @@
            ABA 1: PRESTAÇÃO DE CONTAS (BALANCETE OFICIAL GVC)
       ================================================================== -->
       <section id="view-balancete" class="aba-view space-y-6">
-        <!-- Barra de Ferramentas Contábeis -->
         <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
           <div>
             <h2 class="text-sm sm:text-base font-bold text-slate-900">Prestação de Contas Mensal — Balancete Oficial GVC</h2>
@@ -314,7 +310,6 @@
 
         <!-- FOLHA OFICIAL DO BALANCETE -->
         <div id="area-impressao-balancete" class="folha-balancete shadow-lg max-w-4xl mx-auto p-3.5 sm:p-6 md:p-10">
-          <!-- Cabeçalho com Logotipo Circular GVC -->
           <div class="flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-6 pb-4 sm:pb-6">
             <div class="flex flex-col items-center">
               <div class="logo-gvc-oval shadow-sm">
@@ -335,7 +330,6 @@
             </div>
           </div>
 
-          <!-- Tabela Contábil Oficial -->
           <div class="overflow-x-auto">
             <table class="tabela-gvc">
               <thead>
@@ -352,18 +346,12 @@
                   </th>
                 </tr>
               </thead>
-              <tbody id="tbody-balancete-gvc">
-                <!-- Preenchido dinamicamente via JavaScript -->
-              </tbody>
+              <tbody id="tbody-balancete-gvc"></tbody>
             </table>
           </div>
 
-          <!-- Quadro de Identificação dos Lançamentos (Nome do Dizimista / Favorecido e Data do Pagamento) -->
-          <div id="box-detalhes-balancete" class="mt-6">
-            <!-- Preenchido dinamicamente via JavaScript -->
-          </div>
+          <div id="box-detalhes-balancete" class="mt-6"></div>
 
-          <!-- Assinaturas para Prestação de Contas -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-10 sm:mt-12 pt-4 text-center text-[11px]">
             <div class="border-t border-black pt-1">
               <p class="font-bold">Tesoureiro(a) Local</p>
@@ -390,7 +378,6 @@
           <p class="text-xs text-slate-500">Indicadores consolidados da competência atual e comparativo evolutivo entre os meses.</p>
         </div>
 
-        <!-- Cards KPIs -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
             <span class="text-xs font-semibold text-slate-500">Saldo Anterior</span>
@@ -414,7 +401,6 @@
           </div>
         </div>
 
-        <!-- Gráfico Canvas Nativo + Ranking de Despesas -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-4">
@@ -431,15 +417,13 @@
 
           <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <h3 class="text-sm font-bold text-slate-800 mb-4">Composição das Saídas (Mês Atual)</h3>
-            <div id="lista-composicao-saidas" class="space-y-3 text-xs">
-              <!-- Preenchido via JS -->
-            </div>
+            <div id="lista-composicao-saidas" class="space-y-3 text-xs"></div>
           </div>
         </div>
       </section>
 
       <!-- ==================================================================
-           ABA 3: DÍZIMOS & OFERTAS (COM IDENTIFICAÇÃO DO DIZIMISTA)
+           ABA 3: DÍZIMOS & OFERTAS
       ================================================================== -->
       <section id="view-dizimos" class="aba-view hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -642,7 +626,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <!-- Passo 1: Credenciais do Supabase -->
           <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 text-xs">
             <h3 class="text-sm font-bold text-slate-900">1. Conectar Projeto Supabase</h3>
             <p class="text-slate-500 leading-relaxed">
@@ -673,7 +656,6 @@
             <div id="log-debug-supabase" class="text-[11px] font-mono p-2.5 rounded-xl bg-slate-100 text-slate-700 hidden"></div>
           </div>
 
-          <!-- Passo 2: Script SQL para criar as tabelas no Supabase -->
           <div class="bg-slate-900 text-slate-100 p-6 rounded-2xl shadow-sm space-y-3 text-xs">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-bold text-emerald-400">2. Script SQL para Criar as Tabelas</h3>
@@ -730,7 +712,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
       <div id="modal-lancamento-header" class="px-6 py-4 flex items-center justify-between text-white bg-emerald-600">
         <h3 id="modal-lancamento-titulo" class="font-bold text-sm">Registrar Novo Lançamento</h3>
-        <button onclick="fecharModal('modal-lancamento')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
+        <button type="button" onclick="fecharModal('modal-lancamento')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
       </div>
 
       <form onsubmit="salvarLancamento(event)" class="p-6 space-y-4 text-xs">
@@ -748,13 +730,11 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
           <select id="form-lanc-conta" onchange="verificarCampoDizimista()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 font-medium focus:outline-none focus:border-emerald-600" required></select>
         </div>
 
-        <!-- Campo extra exibido quando o usuário escolhe "Outros" na Categoria -->
         <div id="box-categoria-outros" class="hidden">
           <label class="block font-bold text-slate-700 mb-1">Nome da Nova Linha no Balancete</label>
           <input id="form-lanc-categoria-outros" type="text" placeholder="Ex: Manutenção Som, Reforma, Oferta Missões..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-600" />
         </div>
 
-        <!-- Campo de Identificação / Nome do Dizimista -->
         <div id="box-identificacao-lancamento" class="space-y-2">
           <label id="label-identificacao-lancamento" class="block font-bold text-slate-700">Nome do Dizimista / Identificação</label>
           <select id="form-lanc-membro-select" onchange="aoSelecionarMembroDropdown()" class="w-full border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-600">
@@ -818,7 +798,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
       <div class="px-6 py-4 flex items-center justify-between text-white bg-slate-900">
         <h3 class="font-bold text-sm">Importar Dados da Planilha GVC</h3>
-        <button onclick="fecharModal('modal-importacao')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
+        <button type="button" onclick="fecharModal('modal-importacao')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
       </div>
       <div class="p-6 space-y-4 text-xs">
         <p class="text-slate-600">
@@ -841,7 +821,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
       <div class="px-6 py-4 flex items-center justify-between text-white bg-slate-900">
         <h3 class="font-bold text-sm">Editar Saldo Anterior</h3>
-        <button onclick="fecharModal('modal-saldo-anterior')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
+        <button type="button" onclick="fecharModal('modal-saldo-anterior')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
       </div>
       <form onsubmit="salvarSaldoAnterior(event)" class="p-6 space-y-4 text-xs">
         <div>
@@ -867,7 +847,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
       <div class="px-6 py-4 flex items-center justify-between text-white bg-slate-900">
         <h3 id="modal-gen-titulo" class="font-bold text-sm">Novo Registro</h3>
-        <button onclick="fecharModal('modal-cadastro-generico')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
+        <button type="button" onclick="fecharModal('modal-cadastro-generico')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
       </div>
       <form onsubmit="salvarCadastroGenerico(event)" class="p-6 space-y-4 text-xs">
         <input type="hidden" id="modal-gen-tipo" />
@@ -901,15 +881,13 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
       <div class="px-6 py-4 flex items-center justify-between text-white bg-amber-600">
         <h3 class="font-bold text-sm">Calcular 10% — Dízimo (Supervisão GVC)</h3>
-        <button onclick="fecharModal('modal-supervisao-gvc')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
+        <button type="button" onclick="fecharModal('modal-supervisao-gvc')" class="text-white hover:opacity-80 font-bold text-lg">&times;</button>
       </div>
       <form onsubmit="confirmarCalculoSupervisaoGVC(event)" class="p-6 space-y-4 text-xs">
         <p class="text-slate-600">
           Marque abaixo <strong>apenas as entradas</strong> que devem entrar na base de cálculo dos 10% da Supervisão GVC:
         </p>
-        <div id="lista-checkbox-supervisao" class="space-y-2 max-h-56 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50">
-          <!-- Preenchido via JS -->
-        </div>
+        <div id="lista-checkbox-supervisao" class="space-y-2 max-h-56 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50"></div>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
           <span class="font-bold text-amber-900">Valor Calculado (10%):</span>
           <span id="preview-valor-supervisao" class="text-sm font-black text-amber-800">R$ 0,00</span>
@@ -934,6 +912,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     const SUPABASE_DEFAULT_URL = 'https://rqxnkqhmcdtbzqalqrio.supabase.co';
     const SUPABASE_DEFAULT_KEY = 'sb_publishable_IfjW4Ywg57A11vf5y5q8_w_rWmW0k9A';
     let supabaseClient = null;
+
     const MESES = [
       'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
       'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
@@ -946,7 +925,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       CONSELHO: { nome: 'Conselho Fiscal', podeEditar: false }
     };
 
-    // Estado Global da Aplicação (Iniciando completamente limpo e zerado)
     let estado = {
       perfil: 'TESOUREIRO',
       congregacaoId: 'cong-1',
@@ -981,7 +959,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     let tipoLancamentoModal = 'ENTRADA';
 
     // ========================================================================
-    // INICIALIZAÇÃO E PERSISTÊNCIA
+    // INICIALIZAÇÃO, LOGIN E PERSISTÊNCIA
     // ========================================================================
     function verificarSessaoLogin() {
       const telaLogin = document.getElementById('tela-login');
@@ -1062,7 +1040,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     async function inicializarSistema() {
       verificarSessaoLogin();
 
-      // Remove chaves antigas do localStorage para garantir base limpa
       localStorage.removeItem('gvc_tesouraria_nativa_limpa_v1');
       localStorage.removeItem('gvc_embu_banco_mensal_v4');
 
@@ -1083,7 +1060,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       atualizarSelectCongregacoes();
       renderizarTudo();
 
-      // Verifica se já existe configuração do Supabase salva ou usa as credenciais configuradas
       let url = SUPABASE_DEFAULT_URL;
       let key = SUPABASE_DEFAULT_KEY;
       const cfgSupa = localStorage.getItem(SUPABASE_CFG_KEY);
@@ -1122,7 +1098,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       };
 
       try {
-        // 1. Grava estado completo via API REST direta do Supabase
         const respEstado = await fetch(`${url}/rest/v1/gvc_estado_sistema`, {
           method: 'POST',
           headers: headersRest,
@@ -1139,7 +1114,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
           return;
         }
 
-        // 2. Grava cada lançamento na tabela gvc_lancamentos
         if (estado.lancamentos && estado.lancamentos.length > 0) {
           const linhasParaBanco = estado.lancamentos.map(l => ({
             id: String(l.id),
@@ -1210,7 +1184,7 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     }
 
     // ========================================================================
-    // INTEGRAÇÃO COM SUPABASE (BANCO DE DADOS NA NUVEM)
+    // INTEGRAÇÃO COM SUPABASE
     // ========================================================================
     async function conectarSupabase(notificarUsuario = true) {
       const url = (document.getElementById('supa-url')?.value || SUPABASE_DEFAULT_URL).trim().replace(/\/rest\/v1\/?$/, '');
@@ -1293,22 +1267,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         } else {
           await salvarEstado();
           if (notificarUsuario) mostrarToast('Conectado ao Supabase! Base inicial criada na nuvem.');
-        }
-
-        // Evita abrir WebSocket Realtime dentro do Canvas/iframe para não disparar SecurityError
-        const isDentroIframe = window.self !== window.top;
-        if (!isDentroIframe && typeof window.supabase !== 'undefined') {
-          try {
-            supabaseClient = window.supabase.createClient(url, key);
-            supabaseClient
-              .channel('gvc-lancamentos-realtime')
-              .on('postgres_changes', { event: '*', schema: 'public', table: 'gvc_lancamentos' }, async () => {
-                await sincronizarDoSupabase(false);
-              })
-              .subscribe();
-          } catch (wsErr) {
-            console.warn('Realtime WebSocket indisponível neste ambiente:', wsErr);
-          }
         }
       } catch (err) {
         atualizarIndicadorSupabase(false);
@@ -1461,6 +1419,20 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
     // ========================================================================
     // NAVEGAÇÃO E CONTEXTO
     // ========================================================================
+    function abrirMenuMobile() {
+      const sidebar = document.getElementById('sidebar-principal');
+      const overlay = document.getElementById('overlay-menu-mobile');
+      if (sidebar) sidebar.classList.remove('-translate-x-full');
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function fecharMenuMobile() {
+      const sidebar = document.getElementById('sidebar-principal');
+      const overlay = document.getElementById('overlay-menu-mobile');
+      if (sidebar) sidebar.classList.add('-translate-x-full');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
     function mudarAba(nomeAba) {
       document.querySelectorAll('.aba-view').forEach(el => el.classList.add('hidden'));
       const alvo = document.getElementById('view-' + nomeAba);
@@ -1475,6 +1447,8 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
           btn.classList.add('text-slate-300', 'hover:bg-slate-800');
         }
       });
+
+      fecharMenuMobile();
 
       if (nomeAba === 'dashboard') {
         setTimeout(desenharGraficoMensalCanvas, 50);
@@ -1529,6 +1503,363 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       if (novoMes || novoAno) {
         mostrarToast(`Competência ativa: ${novoMes || 'Mês não definido'}/${novoAno || 'Ano não definido'}`);
       }
+    }
+
+    // ========================================================================
+    // CONTROLE DE MODAIS, LANÇAMENTOS, CADASTROS E EXPORTAÇÃO
+    // ========================================================================
+    function abrirModal(idModal) {
+      const el = document.getElementById(idModal);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function fecharModal(idModal) {
+      const el = document.getElementById(idModal);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function abrirModalLancamento(tipo = 'ENTRADA', contaIdPreSelecionada = null, statusPadrao = 'PAGO') {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Seu perfil possui apenas permissão de leitura.', true);
+        return;
+      }
+      const mesAtual = document.getElementById('select-mes').value;
+      const anoAtual = document.getElementById('input-ano').value.trim();
+      if (!mesAtual || !anoAtual) {
+        mostrarToast('Selecione o mês e informe o ano da competência no topo primeiro.', true);
+        return;
+      }
+
+      alternarTipoLancamento(tipo);
+
+      const selConta = document.getElementById('form-lanc-conta');
+      if (contaIdPreSelecionada && selConta) {
+        selConta.value = contaIdPreSelecionada;
+      }
+      verificarCampoDizimista();
+
+      const selMembro = document.getElementById('form-lanc-membro-select');
+      if (selMembro) {
+        selMembro.innerHTML = '<option value="">-- Selecionar Membro Cadastrado (Opcional) --</option>' +
+          estado.membros.map(m => `<option value="${m.nome}">${m.nome}${m.celula ? ' (' + m.celula + ')' : ''}</option>`).join('');
+        selMembro.value = '';
+      }
+
+      document.getElementById('form-lanc-identificacao-texto').value = '';
+      document.getElementById('form-lanc-valor').value = '';
+      document.getElementById('form-lanc-obs').value = '';
+      document.getElementById('form-lanc-status').value = statusPadrao || 'PAGO';
+
+      const idxMes = MESES.indexOf(mesAtual);
+      const mesNum = idxMes >= 0 ? String(idxMes + 1).padStart(2, '0') : '01';
+      const anoCompleto = anoAtual.length === 2 ? `20${anoAtual}` : anoAtual;
+      document.getElementById('form-lanc-data').value = `${anoCompleto}-${mesNum}-15`;
+
+      abrirModal('modal-lancamento');
+    }
+
+    function alternarTipoLancamento(tipo) {
+      tipoLancamentoModal = tipo;
+      const header = document.getElementById('modal-lancamento-header');
+      const titulo = document.getElementById('modal-lancamento-titulo');
+      const btnEnt = document.getElementById('btn-tipo-entrada');
+      const btnSai = document.getElementById('btn-tipo-saida');
+      const btnSalvar = document.getElementById('btn-salvar-lancamento');
+      const labelIdent = document.getElementById('label-identificacao-lancamento');
+      const inputIdent = document.getElementById('form-lanc-identificacao-texto');
+      const selMembro = document.getElementById('form-lanc-membro-select');
+
+      if (tipo === 'ENTRADA') {
+        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-emerald-600';
+        titulo.textContent = 'Registrar Nova Entrada (Receita)';
+        btnEnt.className = 'py-2 rounded-lg font-bold bg-white text-emerald-700 shadow-xs';
+        btnSai.className = 'py-2 rounded-lg font-bold text-slate-500';
+        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm';
+        labelIdent.textContent = 'Nome do Dizimista / Identificação';
+        inputIdent.placeholder = 'Digite o nome do dizimista, culto ou célula...';
+        selMembro.classList.remove('hidden');
+      } else {
+        header.className = 'px-6 py-4 flex items-center justify-between text-white bg-rose-600';
+        titulo.textContent = 'Registrar Nova Saída (Despesa)';
+        btnSai.className = 'py-2 rounded-lg font-bold bg-white text-rose-700 shadow-xs';
+        btnEnt.className = 'py-2 rounded-lg font-bold text-slate-500';
+        btnSalvar.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm';
+        labelIdent.textContent = 'Fornecedor / Favorecido';
+        inputIdent.placeholder = 'Ex: Enel, Sabesp, Imobiliária, Manutenção...';
+        selMembro.classList.add('hidden');
+      }
+
+      const selConta = document.getElementById('form-lanc-conta');
+      const tipoPlano = tipo === 'ENTRADA' ? 'RECEITA' : 'DESPESA';
+      const contasFiltradas = estado.planoContas.filter(c => c.tipo === tipoPlano).sort((a, b) => a.ordem - b.ordem);
+      selConta.innerHTML = contasFiltradas.map(c => `<option value="${c.id}">${c.nome}</option>`).join('') +
+        '<option value="__OUTROS__">+ Outros (Criar nova linha no Balancete)</option>';
+      verificarCampoDizimista();
+    }
+
+    function verificarCampoDizimista() {
+      const selConta = document.getElementById('form-lanc-conta');
+      const boxOutros = document.getElementById('box-categoria-outros');
+      const inputOutros = document.getElementById('form-lanc-categoria-outros');
+      if (!selConta || !boxOutros) return;
+      if (selConta.value === '__OUTROS__') {
+        boxOutros.classList.remove('hidden');
+        if (inputOutros) inputOutros.required = true;
+      } else {
+        boxOutros.classList.add('hidden');
+        if (inputOutros) {
+          inputOutros.required = false;
+          inputOutros.value = '';
+        }
+      }
+    }
+
+    function abrirModalImportacao() {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Sem permissão para importar dados.', true);
+        return;
+      }
+      document.getElementById('textarea-importacao').value = '';
+      abrirModal('modal-importacao');
+    }
+
+    function lerArquivoCSV(event) {
+      const arquivo = event.target.files && event.target.files[0];
+      if (!arquivo) return;
+      const leitor = new FileReader();
+      leitor.onload = function (e) {
+        document.getElementById('textarea-importacao').value = e.target.result || '';
+      };
+      leitor.readAsText(arquivo, 'UTF-8');
+    }
+
+    function processarImportacaoTexto() {
+      const mesAtual = document.getElementById('select-mes').value;
+      const anoAtual = document.getElementById('input-ano').value.trim();
+      if (!mesAtual || !anoAtual) {
+        mostrarToast('Selecione o mês e o ano da competência no topo antes de importar.', true);
+        return;
+      }
+      estado.mes = mesAtual;
+      estado.ano = anoAtual;
+
+      const texto = document.getElementById('textarea-importacao').value.trim();
+      if (!texto) {
+        mostrarToast('Cole os dados ou selecione um arquivo CSV.', true);
+        return;
+      }
+
+      const linhas = texto.split(/\r?\n/);
+      let importados = 0;
+      const idxMes = MESES.indexOf(mesAtual);
+      const mesNum = idxMes >= 0 ? String(idxMes + 1).padStart(2, '0') : '01';
+      const anoCompleto = anoAtual.length === 2 ? `20${anoAtual}` : anoAtual;
+      const dataPadrao = `${anoCompleto}-${mesNum}-15`;
+
+      linhas.forEach((linha, idx) => {
+        const partes = linha.split(';').map(p => p.trim()).filter(Boolean);
+        if (partes.length < 2) return;
+        const desc = partes[0];
+        const valorStr = partes[1].replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.');
+        const valor = parseFloat(valorStr);
+        if (isNaN(valor) || valor <= 0) return;
+
+        if (desc.toLowerCase().startsWith('saldo anterior')) {
+          const chave = `${estado.congregacaoId}_${estado.mes}_${estado.ano}`;
+          estado.saldosAnteriores[chave] = { label: desc, valor };
+          importados++;
+          return;
+        }
+
+        let conta = estado.planoContas.find(c => c.nome.trim().toLowerCase() === desc.toLowerCase());
+        let tipoLanc = 'ENTRADA';
+        if (conta) {
+          tipoLanc = conta.tipo === 'RECEITA' ? 'ENTRADA' : 'SAIDA';
+        } else {
+          const ehReceita = /d[ií]zimo|oferta|campanha|doaç[aã]o/i.test(desc) && !/supervis/i.test(desc);
+          tipoLanc = ehReceita ? 'ENTRADA' : 'SAIDA';
+          conta = {
+            id: `pc-imp-${Date.now()}-${idx}`,
+            codigo: ehReceita ? '1.99' : '2.99',
+            nome: desc,
+            tipo: ehReceita ? 'RECEITA' : 'DESPESA',
+            ordem: estado.planoContas.length + 1
+          };
+          estado.planoContas.push(conta);
+        }
+
+        estado.lancamentos.unshift({
+          id: `l-imp-${Date.now()}-${idx}`,
+          data: dataPadrao,
+          mes: estado.mes,
+          ano: estado.ano,
+          congregacaoId: estado.congregacaoId,
+          tipo: tipoLanc,
+          contaId: conta.id,
+          categoria: conta.nome,
+          membroNome: 'Importado via Planilha',
+          formaPagamento: 'Transferência',
+          valor,
+          status: 'PAGO',
+          obs: 'Importação CSV/Planilha'
+        });
+        importados++;
+      });
+
+      registrarAuditoria('IMPORTAÇÃO', `${estado.mes}/${estado.ano}`, `${importados} registro(s) importado(s).`);
+      salvarEstado();
+      fecharModal('modal-importacao');
+      renderizarTudo();
+      mostrarToast(`${importados} registro(s) importado(s) com sucesso!`);
+    }
+
+    function exportarPlanilhaExcelCSV() {
+      const dados = calcularBalanceteCompetencia(estado.congregacaoId, estado.mes, estado.ano);
+      const cong = estado.congregacoes.find(c => c.id === estado.congregacaoId) || estado.congregacoes[0];
+      const nomeCong = cong ? cong.nome : 'GVC';
+
+      let csv = `\uFEFF${nomeCong};;;\n`;
+      csv += `Balancete (${estado.mes || '---'} / ${estado.ano || '--'});;;\n;;;\n`;
+      csv += `Histórico de Entradas;ENTRADAS;SAÍDAS;SALDO\n`;
+
+      dados.linhasEntrada.forEach(l => {
+        if (l.isSaldoAnterior || l.entrada > 0) {
+          csv += `${l.descricao};${formatarMoeda(l.entrada)};;${formatarMoeda(l.saldo)}\n`;
+        }
+      });
+
+      csv += `;;;${formatarMoeda(dados.saldoAposEntradas)}\n`;
+      csv += `Histórico de Saídas;;;${formatarMoeda(dados.saldoAposEntradas)}\n`;
+
+      dados.linhasSaida.forEach(l => {
+        if (l.saida && l.saida > 0) {
+          csv += `${l.descricao};;${formatarMoeda(l.saida)};${formatarMoeda(l.saldo)}\n`;
+        }
+      });
+
+      csv += `SALDO MÊS;;;${formatarMoeda(dados.saldoFinal)}\n`;
+      csv += `TOTAL (ENTRADAS);${formatarMoeda(dados.totalEntradasGeral)};;${formatarMoeda(dados.totalEntradasGeral)}\n`;
+      csv += `TOTAL (SAÍDAS);;${formatarMoeda(dados.totalSaidasGeral)};${formatarMoeda(dados.totalSaidasGeral)}\n`;
+      csv += `SALDO A TRANSPORTAR;;;${formatarMoeda(dados.saldoFinal)}\n`;
+
+      csv += `\nDETALHAMENTO DE DIZIMISTAS E LANÇAMENTOS\n`;
+      csv += `Data;Tipo;Categoria;Nome / Identificação;Forma Pagto;Valor\n`;
+      dados.lancsMes.forEach(item => {
+        csv += `${item.data};${item.tipo};${item.categoria};${item.membroNome};${item.formaPagamento};${formatarMoeda(item.valor)}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Balancete_GVC_${estado.mes || 'Geral'}_${estado.ano || '2026'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      mostrarToast('Planilha exportada com sucesso!');
+    }
+
+    function imprimirPDF() {
+      mudarAba('balancete');
+      setTimeout(() => window.print(), 200);
+    }
+
+    function abrirModalMembro() {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Sem permissão para cadastrar membros.', true);
+        return;
+      }
+      document.getElementById('modal-gen-tipo').value = 'MEMBRO';
+      document.getElementById('modal-gen-titulo').textContent = 'Cadastrar Novo Membro / Dizimista';
+      document.getElementById('modal-gen-label1').textContent = 'Nome Completo';
+      document.getElementById('modal-gen-campo1').value = '';
+      document.getElementById('modal-gen-label2').textContent = 'Célula / Observação';
+      document.getElementById('modal-gen-campo2').value = '';
+      document.getElementById('modal-gen-box3').classList.add('hidden');
+      abrirModal('modal-cadastro-generico');
+    }
+
+    function abrirModalCongregacao() {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Sem permissão para cadastrar congregações.', true);
+        return;
+      }
+      document.getElementById('modal-gen-tipo').value = 'CONGREGACAO';
+      document.getElementById('modal-gen-titulo').textContent = 'Nova Congregação / Unidade GVC';
+      document.getElementById('modal-gen-label1').textContent = 'Nome da Congregação';
+      document.getElementById('modal-gen-campo1').value = '';
+      document.getElementById('modal-gen-label2').textContent = 'Pastor / Líder Responsável';
+      document.getElementById('modal-gen-campo2').value = '';
+      document.getElementById('modal-gen-box3').classList.add('hidden');
+      abrirModal('modal-cadastro-generico');
+    }
+
+    function abrirModalContaContabil() {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Sem permissão para editar Plano de Contas.', true);
+        return;
+      }
+      document.getElementById('modal-gen-tipo').value = 'CONTA';
+      document.getElementById('modal-gen-titulo').textContent = 'Nova Linha no Balancete';
+      document.getElementById('modal-gen-label1').textContent = 'Descrição da Linha';
+      document.getElementById('modal-gen-campo1').value = '';
+      document.getElementById('modal-gen-label2').textContent = 'Código Contábil (Opcional)';
+      document.getElementById('modal-gen-campo2').value = '';
+      document.getElementById('modal-gen-box3').classList.remove('hidden');
+      abrirModal('modal-cadastro-generico');
+    }
+
+    function salvarCadastroGenerico(e) {
+      e.preventDefault();
+      const tipo = document.getElementById('modal-gen-tipo').value;
+      const c1 = document.getElementById('modal-gen-campo1').value.trim();
+      const c2 = document.getElementById('modal-gen-campo2').value.trim();
+      const c3 = document.getElementById('modal-gen-campo3').value;
+
+      if (!c1) return;
+
+      if (tipo === 'MEMBRO') {
+        estado.membros.push({ id: 'mem-' + Date.now(), nome: c1, celula: c2 || 'Geral' });
+        registrarAuditoria('CADASTRO MEMBRO', c1, `Célula: ${c2 || 'Geral'}`);
+        mostrarToast('Membro cadastrado!');
+      } else if (tipo === 'CONGREGACAO') {
+        const novoId = 'cong-' + Date.now();
+        estado.congregacoes.push({ id: novoId, nome: c1.toUpperCase(), tipo: 'Congregação', pastor: c2, cidade: '' });
+        estado.congregacaoId = novoId;
+        atualizarSelectCongregacoes();
+        registrarAuditoria('NOVA CONGREGAÇÃO', c1.toUpperCase(), `Resp.: ${c2}`);
+        mostrarToast('Congregação adicionada!');
+      } else if (tipo === 'CONTA') {
+        estado.planoContas.push({
+          id: 'pc-' + Date.now(),
+          codigo: c2 || (c3 === 'RECEITA' ? '1.99' : '2.99'),
+          nome: c1,
+          tipo: c3,
+          ordem: estado.planoContas.length + 1
+        });
+        registrarAuditoria('PLANO DE CONTAS', c1, `Tipo: ${c3}`);
+        mostrarToast('Linha adicionada ao Plano de Contas!');
+      }
+
+      salvarEstado();
+      fecharModal('modal-cadastro-generico');
+      renderizarTudo();
+    }
+
+    function removerContaContabil(id) {
+      if (!PERFIS[estado.perfil].podeEditar) {
+        mostrarToast('Sem permissão para remover contas.', true);
+        return;
+      }
+      estado.planoContas = estado.planoContas.filter(c => c.id !== id);
+      salvarEstado();
+      renderizarTudo();
+      mostrarToast('Linha removida do Plano de Contas.');
     }
 
     // ========================================================================
@@ -1595,7 +1926,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         };
       });
 
-      // Inclui no Balancete qualquer lançamento cuja categoria não esteja vinculada diretamente
       const idsContasReceita = new Set(contasReceita.map(c => c.id));
       const nomesContasReceita = new Set(contasReceita.map(c => c.nome.trim().toLowerCase()));
       lancsMes
@@ -1676,7 +2006,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       const tbody = document.getElementById('tbody-balancete-gvc');
       let html = '';
 
-      // Filtra apenas linhas que foram efetivamente inseridas no sistema (ou Saldo Anterior se > 0)
       const entradasComValor = dados.linhasEntrada.filter(l =>
         l.isSaldoAnterior ? Number(l.entrada || 0) > 0 : Number(l.entrada || 0) > 0
       );
@@ -1684,7 +2013,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         l.saida !== null && Number(l.saida || 0) > 0
       );
 
-      // Cabeçalho Histórico de Entradas
       html += `
         <tr>
           <td class="border-t-2 border-b-2 border-l-2 border-r-2 border-black py-1 px-2 text-center font-bold text-sm sm:text-base">
@@ -1696,7 +2024,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Linhas de Entradas (somente categorias com valores lançados)
       if (entradasComValor.length === 0) {
         html += `
           <tr onclick="abrirModalLancamento('ENTRADA')" class="hover:bg-emerald-50 cursor-pointer">
@@ -1722,7 +2049,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         });
       }
 
-      // Linha em branco divisória
       html += `
         <tr>
           <td class="border-l-2 border-r-2 border-black py-1.5 px-2">&nbsp;</td>
@@ -1732,7 +2058,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Cabeçalho Histórico de Saídas
       html += `
         <tr>
           <td class="border-t-2 border-b-2 border-l-2 border-r-2 border-black py-1 px-2 text-center font-bold text-sm sm:text-base">
@@ -1744,7 +2069,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Linhas de Saídas (somente categorias com valores lançados)
       if (saidasComValor.length === 0) {
         html += `
           <tr onclick="abrirModalLancamento('SAIDA')" class="hover:bg-rose-50 cursor-pointer">
@@ -1768,7 +2092,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         });
       }
 
-      // Linha divisória inferior antes dos totais
       html += `
         <tr>
           <td class="border-l-2 border-r-2 border-black py-1 px-2">&nbsp;</td>
@@ -1778,7 +2101,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
         </tr>
       `;
 
-      // Totais de Fechamento
       html += `
         <tr class="border-t-2 border-black font-bold">
           <td class="border-l-2 border-r-2 border-black py-1 px-2 text-center">SALDO MÊS</td>
@@ -1808,7 +2130,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
 
       tbody.innerHTML = html;
 
-      // Renderiza quadro individualizado logo abaixo do Balancete (quem fez o dízimo/lançamento + dia do pagamento)
       const boxDetalhes = document.getElementById('box-detalhes-balancete');
       if (boxDetalhes) {
         const lancsOrdenados = [...dados.lancsMes].sort((a, b) => a.data.localeCompare(b.data));
@@ -1877,7 +2198,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       let contaId = document.getElementById('form-lanc-conta').value;
       let conta = estado.planoContas.find(c => c.id === contaId);
 
-      // Se selecionou "Outros", cria automaticamente a nova linha no Plano de Contas / Balancete
       if (contaId === '__OUTROS__') {
         const nomeNovaCategoria = document.getElementById('form-lanc-categoria-outros').value.trim();
         if (!nomeNovaCategoria) {
@@ -1948,9 +2268,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       estado.lancamentos = estado.lancamentos.filter(l => l.id !== id);
       if (alvo) {
         registrarAuditoria('EXCLUSÃO', alvo.categoria, `Removido R$ ${formatarMoeda(alvo.valor)} (${alvo.membroNome})`);
-      }
-      if (supabaseClient) {
-        supabaseClient.from('gvc_lancamentos').delete().eq('id', String(id)).then(() => {});
       }
       salvarEstado();
       renderizarTudo();
@@ -2121,45 +2438,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       salvarEstado();
       renderizarTudo();
       mostrarToast(`Saldo de R$ ${formatarMoeda(dados.saldoFinal)} transportado para ${proxMes}/${proxAno}!`);
-    }
-
-    // ========================================================================
-    // NAVEGAÇÃO E CONTEXTO
-    // ========================================================================
-    function abrirMenuMobile() {
-      const sidebar = document.getElementById('sidebar-principal');
-      const overlay = document.getElementById('overlay-menu-mobile');
-      if (sidebar) sidebar.classList.remove('-translate-x-full');
-      if (overlay) overlay.classList.remove('hidden');
-    }
-
-    function fecharMenuMobile() {
-      const sidebar = document.getElementById('sidebar-principal');
-      const overlay = document.getElementById('overlay-menu-mobile');
-      if (sidebar) sidebar.classList.add('-translate-x-full');
-      if (overlay) overlay.classList.add('hidden');
-    }
-
-    function mudarAba(nomeAba) {
-      document.querySelectorAll('.aba-view').forEach(el => el.classList.add('hidden'));
-      const alvo = document.getElementById('view-' + nomeAba);
-      if (alvo) alvo.classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        if (btn.dataset.aba === nomeAba) {
-          btn.classList.remove('text-slate-300', 'hover:bg-slate-800');
-          btn.classList.add('bg-emerald-600', 'text-white', 'shadow');
-        } else {
-          btn.classList.remove('bg-emerald-600', 'text-white', 'shadow');
-          btn.classList.add('text-slate-300', 'hover:bg-slate-800');
-        }
-      });
-
-      fecharMenuMobile();
-
-      if (nomeAba === 'dashboard') {
-        setTimeout(desenharGraficoMensalCanvas, 50);
-      }
     }
 
     function renderizarDashboard(dados) {
@@ -2382,7 +2660,6 @@ CREATE POLICY "Acesso total gvc_lancamentos" ON gvc_lancamentos FOR ALL USING (t
       `).join('');
     }
 
-    // Inicializa ao carregar a janela
     window.addEventListener('DOMContentLoaded', inicializarSistema);
     window.addEventListener('resize', () => {
       const dash = document.getElementById('view-dashboard');
