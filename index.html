@@ -1515,6 +1515,16 @@
     }
 
     // 7. ESTRUTURA E CÁLCULO DO BALANCETE POR COMPETÊNCIA
+    function isRubricaSupervisao(texto) {
+      const t = String(texto || '').toLowerCase();
+      return t.includes('supervisão') || t.includes('supervisao');
+    }
+
+    function supervisaoAtivaNaCompetencia(mes = estado.mes, ano = estado.ano) {
+      const chave = `${estado.congregacaoId}_${mes}_${ano}`;
+      return Boolean(estado.supervisaoCalculadaPorCompetencia && estado.supervisaoCalculadaPorCompetencia[chave]);
+    }
+
     function obterChaveCompetencia(mes = estado.mes, ano = estado.ano) {
       return `${estado.congregacaoId}_${mes}_${ano}`;
     }
@@ -1534,7 +1544,7 @@
           if (l.tipo === 'ENTRADA' && l.categoria && !entradasUnicas.some(e => e.descricao === l.categoria)) {
             entradasUnicas.push({ descricao: l.categoria, valorManual: 0 });
           }
-          if (l.tipo === 'SAIDA' && l.categoria && !saidasUnicas.some(s => s.descricao === l.categoria)) {
+          if (l.tipo === 'SAIDA' && l.categoria && !isRubricaSupervisao(l.categoria) && !saidasUnicas.some(s => s.descricao === l.categoria)) {
             saidasUnicas.push({ descricao: l.categoria, valorManual: 0 });
           }
         });
@@ -1563,13 +1573,16 @@
         : [];
 
       const estrutura = (mes && ano) ? obterEstruturaLinhasCompetencia(mes, ano) : { entradas: [], saidas: [] };
+      const supervisaoFoiCalculada = supervisaoAtivaNaCompetencia(mes, ano);
 
       // Garante que qualquer lançamento pago da competência apareça na lista da competência
       lancsMes.forEach(l => {
-        if (l.tipo === 'ENTRADA' && !estrutura.entradas.some(e => e.descricao.toLowerCase() === (l.categoria || '').toLowerCase())) {
+        const catLower = (l.categoria || '').toLowerCase();
+        if (l.tipo === 'ENTRADA' && !estrutura.entradas.some(e => e.descricao.toLowerCase() === catLower)) {
           estrutura.entradas.push({ descricao: l.categoria, valorManual: 0 });
         }
-        if (l.tipo === 'SAIDA' && !estrutura.saidas.some(s => s.descricao.toLowerCase() === (l.categoria || '').toLowerCase())) {
+        const isLancSupervisao = isRubricaSupervisao(l.categoria);
+        if (l.tipo === 'SAIDA' && (!isLancSupervisao || supervisaoFoiCalculada) && !estrutura.saidas.some(s => s.descricao.toLowerCase() === catLower)) {
           estrutura.saidas.push({ descricao: l.categoria, valorManual: 0 });
         }
       });
@@ -1587,12 +1600,15 @@
       ];
 
       estrutura.entradas.forEach((item, idx) => {
+        const isLinhaSaldoAnt = item.descricao.toLowerCase().includes('saldo anterior');
         const somaLanc = lancsMes
           .filter(l => l.tipo === 'ENTRADA' && (l.categoria || '').toLowerCase() === item.descricao.toLowerCase())
           .reduce((acc, l) => acc + Number(l.valor || 0), 0);
         const valorLinha = Math.round((somaLanc + Number(item.valorManual || 0)) * 100) / 100;
         saldoAcumulado = Math.round((saldoAcumulado + valorLinha) * 100) / 100;
-        totalEntradasMesSemSaldoAnt = Math.round((totalEntradasMesSemSaldoAnt + valorLinha) * 100) / 100;
+        if (!isLinhaSaldoAnt) {
+          totalEntradasMesSemSaldoAnt = Math.round((totalEntradasMesSemSaldoAnt + valorLinha) * 100) / 100;
+        }
 
         linhasEntrada.push({
           isSaldoAnterior: false,
@@ -1607,7 +1623,11 @@
       const totalEntradasGeral = Math.round((Number(saldoAntObj.valor || 0) + totalEntradasMesSemSaldoAnt) * 100) / 100;
 
       let totalSaidasGeral = 0;
-      const linhasSaida = estrutura.saidas.map((item, idx) => {
+      const linhasSaida = [];
+      estrutura.saidas.forEach((item, idx) => {
+        const isSupervisao = isRubricaSupervisao(item.descricao);
+        if (isSupervisao && !supervisaoFoiCalculada) return;
+
         const somaLanc = lancsMes
           .filter(l => l.tipo === 'SAIDA' && (l.categoria || '').toLowerCase() === item.descricao.toLowerCase())
           .reduce((acc, l) => acc + Number(l.valor || 0), 0);
@@ -1618,13 +1638,13 @@
           totalSaidasGeral = Math.round((totalSaidasGeral + valorLinha) * 100) / 100;
         }
 
-        return {
+        linhasSaida.push({
           index: idx,
           descricao: item.descricao,
           saida: valorLinha > 0 ? valorLinha : null,
           saldo: saldoAcumulado,
-          isSupervisao: item.descricao.toLowerCase().includes('supervisão')
-        };
+          isSupervisao
+        });
       });
 
       const saldoFinal = Math.round((totalEntradasGeral - totalSaidasGeral) * 100) / 100;
@@ -1678,11 +1698,12 @@
       if (index >= 0 && lista[index]) {
         const descricaoAntiga = lista[index].descricao;
         lista[index] = { descricao, valorManual };
-        // Atualiza também a categoria dos lançamentos vinculados naquela competência
+        // Atualiza também a categoria dos lançamentos vinculados naquela competência (local e nuvem)
         estado.lancamentos.forEach(l => {
           if (l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano &&
               l.tipo === tipo && l.categoria === descricaoAntiga) {
             l.categoria = descricao;
+            gravarLancamentoNoSupabase(l);
           }
         });
         registrarAuditoria('EDIÇÃO BALANCETE', `Item "${descricao}" atualizado em ${estado.mes}/${estado.ano}`);
@@ -1705,11 +1726,29 @@
       const removido = lista[index];
       if (!removido) return;
 
+      if (isRubricaSupervisao(removido.descricao)) {
+        if (!estado.supervisaoCalculadaPorCompetencia) estado.supervisaoCalculadaPorCompetencia = {};
+        delete estado.supervisaoCalculadaPorCompetencia[`${estado.congregacaoId}_${estado.mes}_${estado.ano}`];
+
+        // Remove todos os lançamentos da Supervisão dessa competência do banco Supabase e do estado local
+        const lancsSupRemover = estado.lancamentos.filter(
+          l => l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano &&
+               isRubricaSupervisao(l.categoria)
+        );
+        lancsSupRemover.forEach(l => excluirLancamentoNoSupabase(l.id));
+        excluirLancamentoNoSupabase(`sup_${estado.congregacaoId}_${estado.mes}_${estado.ano}`);
+
+        estado.lancamentos = estado.lancamentos.filter(
+          l => !(l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano &&
+                 isRubricaSupervisao(l.categoria))
+        );
+      }
+
       lista.splice(index, 1);
       registrarAuditoria('EXCLUSÃO BALANCETE', `Item "${removido.descricao}" removido de ${estado.mes}/${estado.ano}`);
       salvarEstado(true);
       renderizarTudo();
-      notificar('Item removido da competência.');
+      notificar('Item removido da competência e do banco de dados.');
     }
 
     function abrirDetalheRubricaBalancete(tipo, descricao) {
@@ -1754,54 +1793,79 @@
         linhasHtml = '<tr><td colspan="5" class="py-6 px-3 text-center text-slate-400">Nenhum lançamento individual registrado nesta rubrica.</td></tr>';
       }
 
-      const somaTotal = lancsFiltrados.reduce((acc, l) => acc + Number(l.valor || 0), 0) + valorManual;
+      const totalRubrica = lancsFiltrados.reduce((acc, l) => acc + Number(l.valor || 0), 0) + valorManual;
       tbody.innerHTML = linhasHtml;
-      document.getElementById('modal-detalhe-total').textContent = `Total da Rubrica: ${formatarMoedaRS(somaTotal)}`;
+      document.getElementById('modal-detalhe-total').textContent = `Total da Rubrica: ${formatarMoedaRS(totalRubrica)}`;
       document.getElementById('modal-detalhe-balancete').classList.remove('hidden');
     }
 
-    function editarSaldoAnterior() {
-      if (!exigirPermissaoEdicao()) return;
-      if (!estado.mes || !estado.ano) {
-        notificar('Selecione o Mês e o Ano primeiro.', true);
-        return;
-      }
-      const chave = obterChaveCompetencia();
-      const atual = estado.saldosAnteriores[chave] || { label: 'Saldo Anterior', valor: 0 };
-      const novoValorStr = window.prompt(`Informe o valor do Saldo Anterior para ${estado.mes}/${estado.ano}:`, String(atual.valor || 0));
-      if (novoValorStr === null) return;
-      const novoValor = parseFloat(novoValorStr.replace(',', '.')) || 0;
-      const novoLabel = window.prompt('Descrição do Saldo Anterior:', atual.label || 'Saldo Anterior') || 'Saldo Anterior';
-
-      estado.saldosAnteriores[chave] = { label: novoLabel, valor: novoValor };
-      registrarAuditoria('SALDO ANTERIOR', `${estado.mes}/${estado.ano} definido em ${formatarMoedaRS(novoValor)}`);
-      salvarEstado(true);
-      renderizarTudo();
-      notificar('Saldo anterior atualizado!');
-    }
-
-    function calcularSupervisao10PorCento() {
+    async function calcularSupervisao10PorCento() {
       if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione uma competência primeiro.', true);
         return;
       }
-      const calc = calcularBalanceteCompetencia();
-      const dezPorCento = Math.round(calc.totalEntradasMesSemSaldoAnt * 0.10 * 100) / 100;
-      if (dezPorCento <= 0) {
-        notificar('Não há entradas no mês para calcular os 10%.', true);
+
+      const chaveComp = `${estado.congregacaoId}_${estado.mes}_${estado.ano}`;
+      const idUnicoSupervisao = `sup_${chaveComp}`;
+
+      // Bloqueia lançamento duplicado na mesma competência caso já tenha sido calculado
+      const jaExisteNaComp = supervisaoAtivaNaCompetencia(estado.mes, estado.ano) &&
+        estado.lancamentos.some(
+          l => l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano &&
+               isRubricaSupervisao(l.categoria)
+        );
+      if (jaExisteNaComp) {
+        notificar('O Dízimo da Supervisão GVC já foi lançado nesta competência. Exclua a linha antes de recalcular.', true);
         return;
       }
 
+      const calc = calcularBalanceteCompetencia();
+      const dezPorCento = Math.round(calc.totalEntradasMesSemSaldoAnt * 0.10 * 100) / 100;
+      if (dezPorCento <= 0) {
+        notificar('Não há entradas no mês vigente para calcular os 10%.', true);
+        return;
+      }
+
+      if (!estado.supervisaoCalculadaPorCompetencia) estado.supervisaoCalculadaPorCompetencia = {};
+      estado.supervisaoCalculadaPorCompetencia[chaveComp] = true;
+
+      const estrutura = obterEstruturaLinhasCompetencia();
+      const idxSup = estrutura.saidas.findIndex(s => isRubricaSupervisao(s.descricao));
+      if (idxSup >= 0) {
+        estrutura.saidas[idxSup].valorManual = 0;
+      } else {
+        estrutura.saidas.unshift({ descricao: 'Dízimo (Supervisão GVC)', valorManual: 0 });
+      }
+
+      // Remove qualquer resíduo anterior da Supervisão GVC dessa competência no Supabase (por ID e por filtro)
+      const lancsSupAntigos = estado.lancamentos.filter(
+        l => l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano &&
+             isRubricaSupervisao(l.categoria)
+      );
+      for (const l of lancsSupAntigos) {
+        await excluirLancamentoNoSupabase(l.id);
+      }
+      await excluirLancamentoNoSupabase(idUnicoSupervisao);
+
+      try {
+        const baseUrl = normalizarBaseUrlSupabase(estado.supabaseUrl);
+        const apiKey = estado.supabaseKey || SUPABASE_DEFAULT_KEY;
+        await fetch(
+          `${baseUrl}/rest/v1/gvc_lancamentos?congregacao_id=eq.${encodeURIComponent(estado.congregacaoId)}&mes=eq.${encodeURIComponent(estado.mes)}&ano=eq.${encodeURIComponent(estado.ano)}&categoria=ilike.*supervis*`,
+          { method: 'DELETE', headers: montarHeadersSupabase(apiKey, false) }
+        );
+      } catch (e) {}
+
       estado.lancamentos = estado.lancamentos.filter(
         l => !(l.congregacaoId === estado.congregacaoId && l.mes === estado.mes && l.ano === estado.ano &&
-               (l.categoria || '').toLowerCase() === 'dízimo (supervisão gvc)')
+               isRubricaSupervisao(l.categoria))
       );
 
       const mesIdx = String(MESES.indexOf(estado.mes) + 1).padStart(2, '0');
       const anoFull = estado.ano.length === 2 ? '20' + estado.ano : estado.ano;
       const novo = {
-        id: 'l-' + Date.now(),
+        id: idUnicoSupervisao,
         data: `${anoFull}-${mesIdx}-28`,
         mes: estado.mes,
         ano: estado.ano,
@@ -1813,15 +1877,15 @@
         formaPagamento: 'Transferência',
         valor: dezPorCento,
         status: 'PAGO',
-        obs: '10% sobre entradas do mês'
+        obs: `10% sobre entradas de ${estado.mes}/${estado.ano} (excl. Saldo Anterior)`
       };
 
       estado.lancamentos.unshift(novo);
       registrarAuditoria('SUPERVISÃO 10%', `Calculado ${formatarMoedaRS(dezPorCento)} em ${estado.mes}/${estado.ano}`);
-      gravarLancamentoNoSupabase(novo);
+      await gravarLancamentoNoSupabase(novo);
       salvarEstado(true);
       renderizarTudo();
-      notificar(`Dízimo Supervisão GVC atualizado: ${formatarMoedaRS(dezPorCento)}`);
+      notificar(`Dízimo Supervisão GVC (10%): ${formatarMoedaRS(dezPorCento)}`);
     }
 
     function transportarSaldoProximoMes() {
@@ -1924,6 +1988,23 @@
 
       if (!categoria || isNaN(valor) || valor <= 0) {
         notificar('Informe uma categoria e um valor válido.', true);
+        return;
+      }
+
+      // Verifica se já existe lançamento idêntico (mesma unidade, competência, tipo, categoria, membro/favorecido, data e valor)
+      const lancamentoDuplicado = estado.lancamentos.some(
+        l => l.congregacaoId === estado.congregacaoId &&
+             l.mes === estado.mes &&
+             l.ano === estado.ano &&
+             l.tipo === tipoModalLancamento &&
+             (l.categoria || '').trim().toLowerCase() === categoria.toLowerCase() &&
+             (l.membroNome || '').trim().toLowerCase() === membroNome.toLowerCase() &&
+             String(l.data || '') === String(data || '') &&
+             Math.abs(Number(l.valor || 0) - valor) < 0.005
+      );
+
+      if (lancamentoDuplicado) {
+        notificar('Lançamento já registrado com os mesmos dados de entrada/saída nesta competência.', true);
         return;
       }
 
@@ -2606,7 +2687,8 @@
         l => l.congregacaoId === estado.congregacaoId &&
              l.status === 'PAGO' &&
              (!estado.mes || l.mes === estado.mes) &&
-             (!estado.ano || l.ano === estado.ano)
+             (!estado.ano || l.ano === estado.ano) &&
+             (!isRubricaSupervisao(l.categoria) || supervisaoAtivaNaCompetencia(l.mes, l.ano))
       ).sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
 
       tbody.innerHTML = lista.length === 0
