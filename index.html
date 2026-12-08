@@ -359,7 +359,7 @@
             <div class="bg-emerald-950 text-white p-5 rounded-2xl shadow-md">
               <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">Saldo Atual em Caixa</div>
               <div id="dash-saldo-caixa-atual" class="text-2xl font-black mt-2">R$ 0,00</div>
-              <p class="text-[11px] text-emerald-200/80 mt-1">Disponível acumulado</p>
+              <p id="dash-saldo-caixa-ref" class="text-[11px] text-emerald-200/80 mt-1">Saldo a transportar mais recente</p>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
@@ -687,6 +687,16 @@
               >
                 Salvar e Sincronizar Agora
               </button>
+              <button
+                onclick="exportarBackupJSON()"
+                class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold"
+              >
+                Baixar Backup (.json)
+              </button>
+              <label class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                Restaurar Backup
+                <input type="file" accept=".json" onchange="restaurarBackupJSON(event)" class="hidden" />
+              </label>
               <span id="status-supa-detalhe" class="text-xs text-slate-500"></span>
             </div>
           </div>
@@ -970,6 +980,45 @@
   </div>
 
   <!-- ======================================================================
+       MODAL 6: DETALHAMENTO DA RUBRICA DO BALANCETE (DRILL-DOWN)
+  ====================================================================== -->
+  <div id="modal-detalhe-balancete" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modal-detalhe-titulo" class="font-bold text-sm">Composição da Rubrica</h3>
+          <p id="modal-detalhe-subtitulo" class="text-[11px] text-slate-400">Lançamentos que formam este saldo na competência</p>
+        </div>
+        <button onclick="fecharModal('modal-detalhe-balancete')" class="text-white/80 hover:text-white font-bold text-lg">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="max-h-80 overflow-y-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase">
+              <tr>
+                <th class="py-2.5 px-3">Data</th>
+                <th class="py-2.5 px-3">Dizimista / Favorecido</th>
+                <th class="py-2.5 px-3">Forma</th>
+                <th class="py-2.5 px-3">Obs.</th>
+                <th class="py-2.5 px-3 text-right">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-detalhe-rubrica" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <span id="modal-detalhe-total" class="font-bold text-slate-900 text-sm">Total: R$ 0,00</span>
+          <button type="button" onclick="fecharModal('modal-detalhe-balancete')" class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
        JAVASCRIPT COMPLETO E BLINDADO
   ====================================================================== -->
   <script>
@@ -1054,8 +1103,50 @@
     };
 
     let tipoModalLancamento = 'ENTRADA';
+    let _timerDebounceNuvem = null;
+    let _sincronizandoEmCurso = false;
+    let _tentativasLogin = 0;
+    let _bloqueioLoginAte = 0;
+    let _timerInatividade = null;
 
-    // 4. UTILITÁRIOS
+    // 4. UTILITÁRIOS DE SEGURANÇA, SANITIZAÇÃO E FORMATAÇÃO
+    function escaparHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function podeEditarSistema() {
+      return estado.perfil === 'TESOUREIRO' || estado.perfil === 'ADMIN';
+    }
+
+    function exigirPermissaoEdicao() {
+      if (!podeEditarSistema()) {
+        notificar('Acesso negado: o perfil "' + estado.perfil + '" possui apenas permissão de consulta.', true);
+        return false;
+      }
+      return true;
+    }
+
+    function normalizarEstadoSeguro(dados) {
+      if (!dados || typeof dados !== 'object') return;
+      estado = {
+        ...estado,
+        ...dados,
+        supabaseUrl: normalizarBaseUrlSupabase(dados.supabaseUrl || estado.supabaseUrl || SUPABASE_DEFAULT_URL),
+        supabaseKey: String(dados.supabaseKey || estado.supabaseKey || SUPABASE_DEFAULT_KEY).trim(),
+        congregacoes: Array.isArray(dados.congregacoes) && dados.congregacoes.length > 0 ? dados.congregacoes : estado.congregacoes,
+        membros: Array.isArray(dados.membros) ? dados.membros : [],
+        lancamentos: Array.isArray(dados.lancamentos) ? dados.lancamentos : [],
+        saldosAnteriores: (dados.saldosAnteriores && typeof dados.saldosAnteriores === 'object') ? dados.saldosAnteriores : {},
+        linhasBalancetePorCompetencia: (dados.linhasBalancetePorCompetencia && typeof dados.linhasBalancetePorCompetencia === 'object') ? dados.linhasBalancetePorCompetencia : {},
+        auditoria: Array.isArray(dados.auditoria) ? dados.auditoria : []
+      };
+    }
+
     function formatarMoeda(valor) {
       const n = Number(valor || 0);
       return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1125,12 +1216,37 @@
         if (bruto) {
           try {
             const parsed = JSON.parse(bruto);
-            estado = { ...estado, ...parsed };
-            if (!estado.supabaseUrl) estado.supabaseUrl = SUPABASE_DEFAULT_URL;
-            if (!estado.supabaseKey) estado.supabaseKey = SUPABASE_DEFAULT_KEY;
+            normalizarEstadoSeguro(parsed);
             break;
           } catch (e) {}
         }
+      }
+    }
+
+    async function enviarEstadoParaNuvemAgora() {
+      const baseUrl = normalizarBaseUrlSupabase(estado.supabaseUrl);
+      const apiKey = estado.supabaseKey || SUPABASE_DEFAULT_KEY;
+      if (!baseUrl || !apiKey || _sincronizandoEmCurso) return;
+
+      _sincronizandoEmCurso = true;
+      try {
+        const resp = await fetch(`${baseUrl}/rest/v1/gvc_estado_sistema`, {
+          method: 'POST',
+          headers: montarHeadersSupabase(apiKey, true),
+          body: JSON.stringify({
+            id: 'principal',
+            dados: {
+              ...estado,
+              supabaseKey: undefined // Nunca expõe a chave dentro do payload JSONB
+            },
+            atualizado_em: new Date().toISOString()
+          })
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      } catch (e) {
+        console.warn('Falha ao salvar estado no Supabase:', e);
+      } finally {
+        _sincronizandoEmCurso = false;
       }
     }
 
@@ -1138,23 +1254,54 @@
       gravarStorageSeguro(STORAGE_KEY, JSON.stringify(estado), false);
       if (!sincronizarNuvem) return;
 
-      const baseUrl = normalizarBaseUrlSupabase(estado.supabaseUrl);
-      const apiKey = estado.supabaseKey || SUPABASE_DEFAULT_KEY;
-      if (!baseUrl || !apiKey) return;
+      if (_timerDebounceNuvem) clearTimeout(_timerDebounceNuvem);
+      _timerDebounceNuvem = setTimeout(() => {
+        enviarEstadoParaNuvemAgora();
+      }, 400);
+    }
 
-      try {
-        await fetch(`${baseUrl}/rest/v1/gvc_estado_sistema`, {
-          method: 'POST',
-          headers: montarHeadersSupabase(apiKey, true),
-          body: JSON.stringify({
-            id: 'principal',
-            dados: estado,
-            atualizado_em: new Date().toISOString()
-          })
-        });
-      } catch (e) {
-        console.warn('Falha ao salvar estado no Supabase:', e);
-      }
+    function exportarBackupJSON() {
+      const payload = {
+        sistema: 'GVC_TESOURARIA',
+        versao: '3.1-hardened',
+        exportadoEm: new Date().toISOString(),
+        dados: { ...estado, supabaseKey: undefined }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_GVC_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      registrarAuditoria('BACKUP', 'Cópia de segurança JSON exportada');
+      notificar('Backup JSON baixado com sucesso!');
+    }
+
+    function restaurarBackupJSON(event) {
+      if (!exigirPermissaoEdicao()) return;
+      const arquivo = event.target?.files?.[0];
+      if (!arquivo) return;
+      const leitor = new FileReader();
+      leitor.onload = function (ev) {
+        try {
+          const json = JSON.parse(String(ev.target?.result || '{}'));
+          const dadosImportados = json.dados || json;
+          if (!dadosImportados || !Array.isArray(dadosImportados.lancamentos)) {
+            throw new Error('Estrutura de backup inválida.');
+          }
+          normalizarEstadoSeguro(dadosImportados);
+          registrarAuditoria('RESTAURAÇÃO BACKUP', `Backup restaurado (${estado.lancamentos.length} lançamentos)`);
+          salvarEstado(true);
+          renderizarTudo();
+          notificar('Backup restaurado e sincronizado com sucesso!');
+        } catch (err) {
+          notificar('Arquivo de backup inválido ou corrompido.', true);
+        }
+      };
+      leitor.readAsText(arquivo);
+      event.target.value = '';
     }
 
     async function gravarLancamentoNoSupabase(lanc) {
@@ -1243,13 +1390,13 @@
                 mes: (r.mes || existente.mes || '').toUpperCase(),
                 ano: String(r.ano || existente.ano || ''),
                 congregacaoId: r.congregacao_id || existente.congregacaoId || 'cong-1',
-                tipo: r.tipo || existente.tipo || 'ENTRADA',
+                tipo: String(r.tipo || existente.tipo || 'ENTRADA').toUpperCase(),
                 contaId: r.conta_id || existente.contaId || '',
                 categoria: r.categoria || existente.categoria || 'Dízimos',
                 membroNome: r.membro_nome || existente.membroNome || '',
                 formaPagamento: r.forma_pagamento || existente.formaPagamento || 'PIX',
                 valor: Number(r.valor ?? existente.valor ?? 0),
-                status: r.status || existente.status || 'PAGO',
+                status: String(r.status || existente.status || 'PAGO').toUpperCase(),
                 obs: r.obs || existente.obs || ''
               });
             });
@@ -1497,6 +1644,7 @@
 
     // 8. AÇÕES DO BALANCETE (INSERIR / EDITAR / EXCLUIR / 10% / TRANSPORTAR)
     function abrirModalItemBalancete(tipo, index = -1) {
+      if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione o Mês e o Ano da competência no topo primeiro.', true);
         return;
@@ -1517,6 +1665,7 @@
 
     function salvarItemBalanceteCompetencia(e) {
       e.preventDefault();
+      if (!exigirPermissaoEdicao()) return;
       const tipo = document.getElementById('item-bal-tipo').value;
       const index = parseInt(document.getElementById('item-bal-index').value, 10);
       const descricao = document.getElementById('item-bal-descricao').value.trim();
@@ -1550,6 +1699,7 @@
     }
 
     function excluirItemBalanceteCompetencia(tipo, index) {
+      if (!exigirPermissaoEdicao()) return;
       const estrutura = obterEstruturaLinhasCompetencia();
       const lista = tipo === 'ENTRADA' ? estrutura.entradas : estrutura.saidas;
       const removido = lista[index];
@@ -1562,7 +1712,56 @@
       notificar('Item removido da competência.');
     }
 
+    function abrirDetalheRubricaBalancete(tipo, descricao) {
+      if (!estado.mes || !estado.ano) return;
+      const calc = calcularBalanceteCompetencia();
+      const estrutura = obterEstruturaLinhasCompetencia();
+      const listaEstrutura = tipo === 'ENTRADA' ? estrutura.entradas : estrutura.saidas;
+      const itemEstrutura = listaEstrutura.find(i => i.descricao.toLowerCase() === descricao.toLowerCase());
+      const valorManual = Number(itemEstrutura?.valorManual || 0);
+
+      const lancsFiltrados = calc.lancsMes.filter(
+        l => l.tipo === tipo && (l.categoria || '').toLowerCase() === descricao.toLowerCase()
+      );
+
+      document.getElementById('modal-detalhe-titulo').textContent = `${descricao} (${tipo === 'ENTRADA' ? 'Entrada' : 'Saída'})`;
+      document.getElementById('modal-detalhe-subtitulo').textContent = `Competência: ${estado.mes} / ${estado.ano}`;
+
+      const tbody = document.getElementById('tbody-detalhe-rubrica');
+      let linhasHtml = lancsFiltrados.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3">${item.data ? escaparHTML(item.data.split('-').reverse().join('/')) : '-'}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-900">${escaparHTML(item.membroNome || '-')}</td>
+          <td class="py-2.5 px-3 text-slate-500">${escaparHTML(item.formaPagamento || '-')}</td>
+          <td class="py-2.5 px-3 text-slate-500">${escaparHTML(item.obs || '-')}</td>
+          <td class="py-2.5 px-3 text-right font-bold ${tipo === 'ENTRADA' ? 'text-emerald-700' : 'text-rose-600'}">${formatarMoedaRS(item.valor)}</td>
+        </tr>
+      `).join('');
+
+      if (valorManual > 0) {
+        linhasHtml += `
+          <tr class="bg-amber-50/60">
+            <td class="py-2.5 px-3">-</td>
+            <td class="py-2.5 px-3 font-semibold text-amber-900">Ajuste / Valor direto na linha</td>
+            <td class="py-2.5 px-3 text-slate-500">Manual</td>
+            <td class="py-2.5 px-3 text-slate-500">Inserido no balancete</td>
+            <td class="py-2.5 px-3 text-right font-bold text-amber-900">${formatarMoedaRS(valorManual)}</td>
+          </tr>
+        `;
+      }
+
+      if (!linhasHtml) {
+        linhasHtml = '<tr><td colspan="5" class="py-6 px-3 text-center text-slate-400">Nenhum lançamento individual registrado nesta rubrica.</td></tr>';
+      }
+
+      const somaTotal = lancsFiltrados.reduce((acc, l) => acc + Number(l.valor || 0), 0) + valorManual;
+      tbody.innerHTML = linhasHtml;
+      document.getElementById('modal-detalhe-total').textContent = `Total da Rubrica: ${formatarMoedaRS(somaTotal)}`;
+      document.getElementById('modal-detalhe-balancete').classList.remove('hidden');
+    }
+
     function editarSaldoAnterior() {
+      if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione o Mês e o Ano primeiro.', true);
         return;
@@ -1582,6 +1781,7 @@
     }
 
     function calcularSupervisao10PorCento() {
+      if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione uma competência primeiro.', true);
         return;
@@ -1625,6 +1825,7 @@
     }
 
     function transportarSaldoProximoMes() {
+      if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione uma competência primeiro.', true);
         return;
@@ -1650,6 +1851,7 @@
 
     // 9. LANÇAMENTOS FINANCEIROS E DIZIMISTAS
     function abrirModalLancamento(tipo = 'ENTRADA', categoriaPre = null, statusPre = 'PAGO') {
+      if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione o Mês e o Ano no topo antes de lançar.', true);
         return;
@@ -1710,6 +1912,7 @@
 
     function salvarLancamento(e) {
       e.preventDefault();
+      if (!exigirPermissaoEdicao()) return;
       const categoria = document.getElementById('lanc-categoria').value.trim();
       const membroNome = document.getElementById('lanc-membro').value.trim() ||
         (tipoModalLancamento === 'ENTRADA' ? 'Oferta Voluntária' : 'Fornecedor Diverso');
@@ -1778,6 +1981,7 @@
     }
 
     function excluirLancamento(id) {
+      if (!exigirPermissaoEdicao()) return;
       const alvo = estado.lancamentos.find(l => l.id === id);
       if (!alvo) return;
       estado.lancamentos = estado.lancamentos.filter(l => l.id !== id);
@@ -1789,6 +1993,7 @@
     }
 
     function liquidarContaPendente(id) {
+      if (!exigirPermissaoEdicao()) return;
       const alvo = estado.lancamentos.find(l => l.id === id);
       if (!alvo) return;
       alvo.status = 'PAGO';
@@ -1802,6 +2007,7 @@
 
     // 10. IMPORTAÇÃO E EXPORTAÇÃO DE DIZIMISTAS
     function abrirModalImportarDizimistas() {
+      if (!exigirPermissaoEdicao()) return;
       if (!estado.mes || !estado.ano) {
         notificar('Selecione o Mês e o Ano da competência no topo antes de importar.', true);
         return;
@@ -1811,6 +2017,7 @@
     }
 
     function processarImportacaoDizimistas() {
+      if (!exigirPermissaoEdicao()) return;
       const texto = document.getElementById('texto-importacao-dizimistas').value.trim();
       if (!texto) {
         notificar('Cole ao menos uma linha para importar.', true);
@@ -1955,6 +2162,7 @@
 
     // 11. CADASTRO DE MEMBROS E CONGREGAÇÕES
     function cadastrarNovoMembroManual() {
+      if (!exigirPermissaoEdicao()) return;
       const nome = window.prompt('Nome completo do membro:');
       if (!nome || !nome.trim()) return;
       const celula = window.prompt('Célula:', 'Geral') || 'Geral';
@@ -1973,6 +2181,7 @@
     }
 
     function abrirModalCongregacao() {
+      if (!exigirPermissaoEdicao()) return;
       document.getElementById('cong-nome').value = '';
       document.getElementById('cong-pastor').value = '';
       document.getElementById('modal-congregacao').classList.remove('hidden');
@@ -1980,6 +2189,7 @@
 
     function salvarNovaCongregacao(e) {
       e.preventDefault();
+      if (!exigirPermissaoEdicao()) return;
       const nome = document.getElementById('cong-nome').value.trim().toUpperCase();
       const pastor = document.getElementById('cong-pastor').value.trim();
       const cidade = document.getElementById('cong-cidade').value.trim();
@@ -2106,7 +2316,7 @@
       // Topbar selects
       const selCong = document.getElementById('select-congregacao');
       if (selCong) {
-        selCong.innerHTML = estado.congregacoes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+        selCong.innerHTML = estado.congregacoes.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('');
         selCong.value = estado.congregacaoId;
       }
 
@@ -2121,7 +2331,7 @@
 
       const datalistMembros = document.getElementById('lista-membros-sugestao');
       if (datalistMembros) {
-        datalistMembros.innerHTML = estado.membros.map(m => `<option value="${m.nome}">`).join('');
+        datalistMembros.innerHTML = estado.membros.map(m => `<option value="${escaparHTML(m.nome)}">`).join('');
       }
 
       const supaUrl = document.getElementById('supa-url');
@@ -2168,27 +2378,29 @@
       `;
 
       calc.linhasEntrada.forEach(l => {
+        const exibirSaldoLinha = l.isSaldoAnterior || Number(l.entrada || 0) > 0;
         html += `
           <tr class="group hover:bg-emerald-50/60">
             <td class="border-l-2 border-r-2 border-black py-0.5 px-2 flex items-center justify-between gap-2">
-              <span>${l.descricao}</span>
+              <span ${!l.isSaldoAnterior ? `onclick="abrirDetalheRubricaBalancete('ENTRADA', '${escaparHTML(l.descricao)}')" class="cursor-pointer hover:underline"` : ''}>${escaparHTML(l.descricao)}</span>
               ${!l.isSaldoAnterior ? `
                 <span class="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 no-print">
+                  <button type="button" onclick="abrirDetalheRubricaBalancete('ENTRADA', '${escaparHTML(l.descricao)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-semibold">Detalhes</button>
                   <button type="button" onclick="abrirModalItemBalancete('ENTRADA', ${l.index})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold">Editar</button>
                   <button type="button" onclick="excluirItemBalanceteCompetencia('ENTRADA', ${l.index})" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold">Excluir</button>
                 </span>
               ` : ''}
             </td>
-            <td class="border-r-2 border-black py-0.5 px-2 text-right ${l.isSaldoAnterior ? 'font-bold' : ''}">
+            <td ${!l.isSaldoAnterior ? `onclick="abrirDetalheRubricaBalancete('ENTRADA', '${escaparHTML(l.descricao)}')" class="border-r-2 border-black py-0.5 px-2 text-right cursor-pointer hover:underline"` : `class="border-r-2 border-black py-0.5 px-2 text-right font-bold"`}>
               ${formatarMoeda(l.entrada)}
             </td>
             <td class="border-r-2 border-black py-0.5 px-2 text-right"></td>
-            <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(l.saldo)}</td>
+            <td class="border-r border-black py-0.5 px-2 text-right">${exibirSaldoLinha ? formatarMoeda(l.saldo) : ''}</td>
           </tr>
         `;
       });
 
-      // Botão discreto para inserir nova linha de entrada na competência (oculto na impressão)
+      // Linha divisória limpa (sem repetir saldo duplicado)
       html += `
         <tr class="no-print">
           <td class="border-l-2 border-r-2 border-black py-1 px-2">
@@ -2204,7 +2416,7 @@
           <td class="border-l-2 border-r-2 border-black py-1.5 px-2">&nbsp;</td>
           <td class="border-r-2 border-black"></td>
           <td class="border-r-2 border-black"></td>
-          <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(calc.saldoAposEntradas)}</td>
+          <td class="border-r border-black py-0.5 px-2 text-right"></td>
         </tr>
         <tr>
           <td class="border-t-2 border-b-2 border-l-2 border-r-2 border-black py-1 px-2 text-center font-bold">
@@ -2212,25 +2424,27 @@
           </td>
           <td class="border-r-2 border-black"></td>
           <td class="border-r-2 border-black"></td>
-          <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(calc.saldoAposEntradas)}</td>
+          <td class="border-r border-black py-0.5 px-2 text-right font-semibold text-slate-600">${formatarMoeda(calc.saldoAposEntradas)}</td>
         </tr>
       `;
 
       calc.linhasSaida.forEach(l => {
+        const temSaida = Number(l.saida || 0) > 0;
         html += `
           <tr class="group hover:bg-rose-50/60">
             <td class="border-l-2 border-r-2 border-black py-0.5 px-2 flex items-center justify-between gap-2">
-              <span>${l.descricao}</span>
+              <span onclick="abrirDetalheRubricaBalancete('SAIDA', '${escaparHTML(l.descricao)}')" class="cursor-pointer hover:underline">${escaparHTML(l.descricao)}</span>
               <span class="opacity-0 group-hover:opacity-100 inline-flex items-center gap-1 no-print">
+                <button type="button" onclick="abrirDetalheRubricaBalancete('SAIDA', '${escaparHTML(l.descricao)}')" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold">Detalhes</button>
                 <button type="button" onclick="abrirModalItemBalancete('SAIDA', ${l.index})" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold">Editar</button>
                 <button type="button" onclick="excluirItemBalanceteCompetencia('SAIDA', ${l.index})" class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold">Excluir</button>
               </span>
             </td>
             <td class="border-r-2 border-black py-0.5 px-2 text-right"></td>
-            <td class="border-r-2 border-black py-0.5 px-2 text-right ${l.saida ? (l.isSupervisao ? 'text-black' : 'text-red-600') : ''}">
-              ${l.saida ? formatarMoeda(l.saida) : ''}
+            <td onclick="abrirDetalheRubricaBalancete('SAIDA', '${escaparHTML(l.descricao)}')" class="border-r-2 border-black py-0.5 px-2 text-right cursor-pointer hover:underline ${temSaida ? (l.isSupervisao ? 'text-black' : 'text-red-600') : ''}">
+              ${temSaida ? formatarMoeda(l.saida) : ''}
             </td>
-            <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(l.saldo)}</td>
+            <td class="border-r border-black py-0.5 px-2 text-right">${temSaida ? formatarMoeda(l.saldo) : ''}</td>
           </tr>
         `;
       });
@@ -2250,7 +2464,7 @@
           <td class="border-l-2 border-r-2 border-black py-1.5 px-2">&nbsp;</td>
           <td class="border-r-2 border-black"></td>
           <td class="border-r-2 border-black"></td>
-          <td class="border-r border-black py-0.5 px-2 text-right">${formatarMoeda(calc.saldoFinal)}</td>
+          <td class="border-r border-black py-0.5 px-2 text-right"></td>
         </tr>
         <tr class="border-t-2 border-black font-bold">
           <td class="border-l-2 border-r-2 border-black py-1 px-2 text-center">SALDO MÊS</td>
@@ -2284,17 +2498,45 @@
     function renderizarDashboard() {
       const calcAtual = calcularBalanceteCompetencia();
 
-      // Calcula Saldo Atual em Caixa consolidado da unidade
-      const lancsUnidade = estado.lancamentos.filter(l => l.congregacaoId === estado.congregacaoId && l.status === 'PAGO');
-      const totalEntradasUnidade = lancsUnidade.filter(l => l.tipo === 'ENTRADA').reduce((a, b) => a + Number(b.valor || 0), 0);
-      const totalSaidasUnidade = lancsUnidade.filter(l => l.tipo === 'SAIDA').reduce((a, b) => a + Number(b.valor || 0), 0);
-      const saldoInicialBase = Object.entries(estado.saldosAnteriores)
-        .filter(([k]) => k.startsWith(estado.congregacaoId + '_'))
-        .sort(([a], [b]) => a.localeCompare(b))[0]?.[1]?.valor || 0;
-      const saldoAtualEmCaixa = Math.round((Number(saldoInicialBase) + totalEntradasUnidade - totalSaidasUnidade) * 100) / 100;
+      // Identifica todas as competências registradas na unidade (lançamentos ou saldos anteriores)
+      const lancsUnidade = estado.lancamentos.filter(
+        l => l.congregacaoId === estado.congregacaoId && String(l.status || 'PAGO').toUpperCase() === 'PAGO'
+      );
+
+      const compsSet = new Set();
+      lancsUnidade.forEach(l => {
+        if (l.mes && l.ano) compsSet.add(`${l.mes}_${l.ano}`);
+      });
+      Object.keys(estado.saldosAnteriores || {}).forEach(k => {
+        if (k.startsWith(estado.congregacaoId + '_')) {
+          const partes = k.split('_');
+          if (partes[1] && partes[2]) compsSet.add(`${partes[1]}_${partes[2]}`);
+        }
+      });
+      if (estado.mes && estado.ano) compsSet.add(`${estado.mes}_${estado.ano}`);
+
+      const listaComps = Array.from(compsSet).sort((a, b) => {
+        const [mA, aA] = a.split('_');
+        const [mB, aB] = b.split('_');
+        if (aA !== aB) return Number(aA) - Number(aB);
+        return MESES.indexOf(mA) - MESES.indexOf(mB);
+      });
+
+      // O Saldo Atual em Caixa corresponde ao Saldo a Transportar da competência mais recente da unidade
+      let saldoAtualEmCaixa = calcAtual.saldoFinal;
+      let refCaixaLabel = (estado.mes && estado.ano) ? `Ref.: ${estado.mes}/${estado.ano}` : 'Disponível acumulado';
+      if (listaComps.length > 0) {
+        const ultimaComp = listaComps[listaComps.length - 1];
+        const [mUlt, aUlt] = ultimaComp.split('_');
+        const resUlt = calcularBalanceteCompetencia(mUlt, aUlt);
+        saldoAtualEmCaixa = resUlt.saldoFinal;
+        refCaixaLabel = `Ref.: ${mUlt}/${aUlt}`;
+      }
 
       const elCaixa = document.getElementById('dash-saldo-caixa-atual');
+      const elCaixaRef = document.getElementById('dash-saldo-caixa-ref');
       if (elCaixa) elCaixa.textContent = formatarMoedaRS(saldoAtualEmCaixa);
+      if (elCaixaRef) elCaixaRef.textContent = refCaixaLabel;
 
       document.getElementById('dash-saldo-anterior').textContent = formatarMoedaRS(calcAtual.saldoAnterior.valor);
       document.getElementById('dash-competencia-label').textContent = (estado.mes && estado.ano) ? `${estado.mes}/${estado.ano}` : 'Selecione competência';
@@ -2303,21 +2545,8 @@
       document.getElementById('dash-saldo-final').textContent = formatarMoedaRS(calcAtual.saldoFinal);
 
       // Tabela comparativa mês a mês
-      const comps = new Set();
-      lancsUnidade.forEach(l => {
-        if (l.mes && l.ano) comps.add(`${l.mes}_${l.ano}`);
-      });
-      if (estado.mes && estado.ano) comps.add(`${estado.mes}_${estado.ano}`);
-
       const tbody = document.getElementById('tbody-dashboard-mensal');
       if (!tbody) return;
-
-      const listaComps = Array.from(comps).sort((a, b) => {
-        const [mA, aA] = a.split('_');
-        const [mB, aB] = b.split('_');
-        if (aA !== aB) return Number(aA) - Number(aB);
-        return MESES.indexOf(mA) - MESES.indexOf(mB);
-      });
 
       tbody.innerHTML = listaComps.length === 0
         ? '<tr><td colspan="5" class="py-6 px-4 text-center text-slate-400">Nenhuma movimentação registrada ainda.</td></tr>'
@@ -2354,13 +2583,13 @@
         ? '<tr><td colspan="6" class="py-6 px-4 text-center text-slate-400">Nenhum dízimo ou oferta lançado nesta competência.</td></tr>'
         : lista.map(item => `
             <tr class="hover:bg-slate-50">
-              <td class="py-3 px-4">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
-              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">${item.categoria}</span></td>
-              <td class="py-3 px-4 font-bold text-slate-800">${item.membroNome}</td>
-              <td class="py-3 px-4 text-slate-500">${item.formaPagamento}</td>
+              <td class="py-3 px-4">${item.data ? escaparHTML(item.data.split('-').reverse().join('/')) : '-'}</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">${escaparHTML(item.categoria)}</span></td>
+              <td class="py-3 px-4 font-bold text-slate-800">${escaparHTML(item.membroNome)}</td>
+              <td class="py-3 px-4 text-slate-500">${escaparHTML(item.formaPagamento)}</td>
               <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatarMoedaRS(item.valor)}</td>
               <td class="py-3 px-4 text-center no-print">
-                <button onclick="excluirLancamento('${item.id}')" class="text-rose-600 hover:underline font-semibold">Excluir</button>
+                <button onclick="excluirLancamento('${escaparHTML(item.id)}')" class="text-rose-600 hover:underline font-semibold">Excluir</button>
               </td>
             </tr>
           `).join('');
@@ -2384,20 +2613,20 @@
         ? '<tr><td colspan="7" class="py-6 px-4 text-center text-slate-400">Nenhuma movimentação liquidada nesta competência.</td></tr>'
         : lista.map(item => `
             <tr class="hover:bg-slate-50">
-              <td class="py-3 px-4">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
+              <td class="py-3 px-4">${item.data ? escaparHTML(item.data.split('-').reverse().join('/')) : '-'}</td>
               <td class="py-3 px-4">
                 <span class="px-2 py-0.5 rounded font-bold ${item.tipo === 'ENTRADA' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                  ${item.tipo}
+                  ${escaparHTML(item.tipo)}
                 </span>
               </td>
-              <td class="py-3 px-4 font-semibold">${item.categoria}</td>
-              <td class="py-3 px-4">${item.membroNome}</td>
-              <td class="py-3 px-4 text-slate-500">${item.formaPagamento}</td>
+              <td class="py-3 px-4 font-semibold">${escaparHTML(item.categoria)}</td>
+              <td class="py-3 px-4">${escaparHTML(item.membroNome)}</td>
+              <td class="py-3 px-4 text-slate-500">${escaparHTML(item.formaPagamento)}</td>
               <td class="py-3 px-4 text-right font-bold ${item.tipo === 'ENTRADA' ? 'text-emerald-700' : 'text-rose-600'}">
                 ${item.tipo === 'ENTRADA' ? '+' : '-'} ${formatarMoedaRS(item.valor)}
               </td>
               <td class="py-3 px-4 text-center no-print">
-                <button onclick="excluirLancamento('${item.id}')" class="text-rose-600 hover:underline font-semibold">Excluir</button>
+                <button onclick="excluirLancamento('${escaparHTML(item.id)}')" class="text-rose-600 hover:underline font-semibold">Excluir</button>
               </td>
             </tr>
           `).join('');
@@ -2420,14 +2649,14 @@
         ? '<tr><td colspan="7" class="py-6 px-4 text-center text-slate-400">Nenhuma conta a pagar ou receber nesta competência.</td></tr>'
         : lista.map(item => `
             <tr class="hover:bg-slate-50">
-              <td class="py-3 px-4">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
+              <td class="py-3 px-4">${item.data ? escaparHTML(item.data.split('-').reverse().join('/')) : '-'}</td>
               <td class="py-3 px-4">
                 <span class="px-2 py-0.5 rounded font-bold ${item.tipo === 'ENTRADA' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}">
                   ${item.tipo === 'ENTRADA' ? 'A RECEBER' : 'A PAGAR'}
                 </span>
               </td>
-              <td class="py-3 px-4 font-semibold">${item.categoria}</td>
-              <td class="py-3 px-4">${item.membroNome}</td>
+              <td class="py-3 px-4 font-semibold">${escaparHTML(item.categoria)}</td>
+              <td class="py-3 px-4">${escaparHTML(item.membroNome)}</td>
               <td class="py-3 px-4 text-right font-bold">${formatarMoedaRS(item.valor)}</td>
               <td class="py-3 px-4 text-center">
                 <span class="px-2.5 py-0.5 rounded-full font-bold ${item.status === 'PAGO' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
@@ -2436,7 +2665,7 @@
               </td>
               <td class="py-3 px-4 text-center no-print">
                 ${item.status === 'PENDENTE'
-                  ? `<button onclick="liquidarContaPendente('${item.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Dar Baixa</button>`
+                  ? `<button onclick="liquidarContaPendente('${escaparHTML(item.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold">Dar Baixa</button>`
                   : '<span class="text-slate-400">Integrado</span>'}
               </td>
             </tr>
@@ -2539,12 +2768,12 @@
           ? '<tr><td colspan="7" class="py-6 px-4 text-center text-slate-400">Nenhum lançamento encontrado nesta aba.</td></tr>'
           : entradasFiltradas.map(item => `
               <tr class="hover:bg-slate-50">
-                <td class="py-3 px-4 font-bold text-slate-900">${item.membroNome || '-'}</td>
-                <td class="py-3 px-4 text-slate-500">${item.cpf || '-'}</td>
-                <td class="py-3 px-4">${item.data ? item.data.split('-').reverse().join('/') : '-'}</td>
-                <td class="py-3 px-4 font-semibold">${item.mes}/${item.ano}</td>
-                <td class="py-3 px-4">${item.categoria}</td>
-                <td class="py-3 px-4 text-slate-500">${item.formaPagamento}</td>
+                <td class="py-3 px-4 font-bold text-slate-900">${escaparHTML(item.membroNome || '-')}</td>
+                <td class="py-3 px-4 text-slate-500">${escaparHTML(item.cpf || '-')}</td>
+                <td class="py-3 px-4">${item.data ? escaparHTML(item.data.split('-').reverse().join('/')) : '-'}</td>
+                <td class="py-3 px-4 font-semibold">${escaparHTML(item.mes)}/${escaparHTML(item.ano)}</td>
+                <td class="py-3 px-4">${escaparHTML(item.categoria)}</td>
+                <td class="py-3 px-4 text-slate-500">${escaparHTML(item.formaPagamento)}</td>
                 <td class="py-3 px-4 text-right font-bold text-emerald-700">${formatarMoedaRS(item.valor)}</td>
               </tr>
             `).join('');
@@ -2564,8 +2793,8 @@
               return `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                   <div>
-                    <div class="font-bold text-slate-900">${m.nome}</div>
-                    <div class="text-[11px] text-slate-500">Célula: ${m.celula || 'Geral'}${m.cpf ? ' • CPF: ' + m.cpf : ''}</div>
+                    <div class="font-bold text-slate-900">${escaparHTML(m.nome)}</div>
+                    <div class="text-[11px] text-slate-500">Célula: ${escaparHTML(m.celula || 'Geral')}${m.cpf ? ' • CPF: ' + escaparHTML(m.cpf) : ''}</div>
                   </div>
                   ${totalNaComp > 0 ? `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg shrink-0">${formatarMoedaRS(totalNaComp)}</span>` : ''}
                 </div>
@@ -2578,16 +2807,16 @@
       const box = document.getElementById('grade-congregacoes');
       if (!box) return;
       box.innerHTML = estado.congregacoes.map(c => `
-        <div onclick="estado.congregacaoId='${c.id}'; salvarEstado(false); renderizarTudo();" class="p-5 rounded-2xl border-2 cursor-pointer transition ${
+        <div onclick="estado.congregacaoId='${escaparHTML(c.id)}'; salvarEstado(false); renderizarTudo();" class="p-5 rounded-2xl border-2 cursor-pointer transition ${
           estado.congregacaoId === c.id ? 'bg-emerald-50/40 border-emerald-600' : 'bg-white border-slate-200 hover:border-slate-300'
         }">
           <div class="flex items-center justify-between mb-1">
             <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Unidade GVC</span>
             ${estado.congregacaoId === c.id ? '<span class="text-[11px] font-bold text-emerald-700">Ativa</span>' : ''}
           </div>
-          <h3 class="font-bold text-slate-900 text-sm mt-2">${c.nome}</h3>
-          <p class="text-xs text-slate-500 mt-1">Resp.: ${c.pastor || '-'}</p>
-          <p class="text-xs text-slate-400">${c.cidade || '-'}</p>
+          <h3 class="font-bold text-slate-900 text-sm mt-2">${escaparHTML(c.nome)}</h3>
+          <p class="text-xs text-slate-500 mt-1">Resp.: ${escaparHTML(c.pastor || '-')}</p>
+          <p class="text-xs text-slate-400">${escaparHTML(c.cidade || '-')}</p>
         </div>
       `).join('');
     }
@@ -2599,24 +2828,36 @@
         ? '<tr><td colspan="4" class="py-6 px-4 text-center text-slate-400">Nenhum evento registrado ainda.</td></tr>'
         : estado.auditoria.map(a => `
             <tr class="hover:bg-slate-50">
-              <td class="py-3 px-4 font-mono text-slate-500">${a.dataHora}</td>
-              <td class="py-3 px-4 font-semibold">${a.usuario}</td>
-              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${a.acao}</span></td>
-              <td class="py-3 px-4 text-slate-600">${a.detalhes}</td>
+              <td class="py-3 px-4 font-mono text-slate-500">${escaparHTML(a.dataHora)}</td>
+              <td class="py-3 px-4 font-semibold">${escaparHTML(a.usuario)}</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-bold">${escaparHTML(a.acao)}</span></td>
+              <td class="py-3 px-4 text-slate-600">${escaparHTML(a.detalhes)}</td>
             </tr>
           `).join('');
     }
 
-    // 14. CONTROLE DE LOGIN E INICIALIZAÇÃO
+    // 14. CONTROLE DE LOGIN, TIMEOUT POR INATIVIDADE E INICIALIZAÇÃO
+    function reiniciarTimerInatividade() {
+      if (_timerInatividade) clearTimeout(_timerInatividade);
+      _timerInatividade = setTimeout(() => {
+        if (lerStorageSeguro('gvc_sessao_autenticada', true) === 'ok') {
+          sairDoSistema();
+          notificar('Sessão encerrada por inatividade (30 min) para segurança.', true);
+        }
+      }, 30 * 60 * 1000);
+    }
+
     function entrarNaAplicacao() {
       document.getElementById('tela-login').classList.add('hidden');
       document.getElementById('app-principal').classList.remove('hidden');
       carregarEstadoLocal();
       mudarAba(estado.abaAtiva || 'balancete');
       sincronizarDoSupabase();
+      reiniciarTimerInatividade();
     }
 
     function sairDoSistema() {
+      if (_timerInatividade) clearTimeout(_timerInatividade);
       gravarStorageSeguro('gvc_sessao_autenticada', '', true);
       document.getElementById('app-principal').classList.add('hidden');
       document.getElementById('tela-login').classList.remove('hidden');
@@ -2624,18 +2865,40 @@
 
     window.onload = function () {
       try {
+        ['click', 'keydown', 'touchstart'].forEach(ev => {
+          document.addEventListener(ev, reiniciarTimerInatividade, { passive: true });
+        });
+
         const formLogin = document.getElementById('form-login');
         if (formLogin) {
           formLogin.addEventListener('submit', function (e) {
             e.preventDefault();
+            const agora = Date.now();
+            const elErro = document.getElementById('login-erro');
+            if (_bloqueioLoginAte > agora) {
+              const seg = Math.ceil((_bloqueioLoginAte - agora) / 1000);
+              elErro.textContent = `Muitas tentativas inválidas. Aguarde ${seg}s para tentar novamente.`;
+              elErro.classList.remove('hidden');
+              return;
+            }
+
             const user = (document.getElementById('login-usuario')?.value || '').trim();
             const pass = (document.getElementById('login-senha')?.value || '').trim();
             if (user === 'gvcembu' && pass === 'Gvcembu') {
-              document.getElementById('login-erro').classList.add('hidden');
+              _tentativasLogin = 0;
+              elErro.classList.add('hidden');
               gravarStorageSeguro('gvc_sessao_autenticada', 'ok', true);
               entrarNaAplicacao();
             } else {
-              document.getElementById('login-erro').classList.remove('hidden');
+              _tentativasLogin++;
+              if (_tentativasLogin >= 5) {
+                _bloqueioLoginAte = agora + 30000;
+                _tentativasLogin = 0;
+                elErro.textContent = 'Acesso temporariamente bloqueado por 30 segundos após 5 tentativas.';
+              } else {
+                elErro.textContent = 'Usuário ou senha inválidos.';
+              }
+              elErro.classList.remove('hidden');
             }
           });
         }
