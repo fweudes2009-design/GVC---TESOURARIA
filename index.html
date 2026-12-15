@@ -115,6 +115,10 @@
             class="btn-aba px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-300 hover:bg-slate-800">
             Membros &amp; Dizimistas
           </button>
+          <button type="button" id="btn-consolidado-tesoureiro" onclick="alternarPainelConsolidadoTesoureiro()"
+            class="hidden px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-300 hover:bg-slate-800">
+            Consolidado Mensal &amp; Saldo
+          </button>
           <button type="button" id="nav-congregacoes" data-aba="congregacoes" onclick="mudarAba('congregacoes')"
             class="hidden btn-aba px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-300 hover:bg-slate-800">
             Congregações &amp; Núcleos
@@ -163,32 +167,13 @@
                 class="w-16 bg-transparent text-xs font-extrabold text-slate-900 focus:outline-none" />
             </div>
           </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-nova-entrada-topo" onclick="abrirModalLancamento('ENTRADA')"
-              class="px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs">
-              + Nova Entrada
-            </button>
-            <button type="button" id="btn-nova-saida-topo" onclick="abrirModalLancamento('SAIDA')"
-              class="px-4 py-2 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-xs">
-              - Nova Saída
-            </button>
-            <button type="button" onclick="exportarExcelCSV()"
-              class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs">
-              Excel
-            </button>
-            <button type="button" onclick="imprimirBalancetePDF()"
-              class="px-4 py-2 rounded-full bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 text-xs font-bold shadow-xs">
-              Imprimir / PDF
-            </button>
-          </div>
         </div>
 
         <!-- BARRA COMPLEMENTAR DE FECHAMENTO -->
         <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-xs font-extrabold text-slate-800">Prestação de Contas Mensal — Modelo Oficial GVC</div>
-            <div class="text-[11px] text-slate-500">Insira, edite ou exclua itens diretamente na competência isolada da unidade.</div>
+            <div id="subtexto-fechamento-balancete" class="text-[11px] text-slate-500">Insira, edite ou exclua itens diretamente na competência isolada da unidade.</div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btn-nova-entrada-principal" onclick="abrirModalLancamento('ENTRADA')"
@@ -211,11 +196,7 @@
         </div>
 
         <!-- BARRA DE FECHAMENTO E TRANSPORTE -->
-        <div id="barra-fechamento-balancete" class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-extrabold text-slate-800">Prestação de Contas Mensal — Modelo Oficial GVC</div>
-            <div id="subtexto-fechamento-balancete" class="text-[11px] text-slate-500">Insira, edite ou exclua itens diretamente na competência isolada da unidade.</div>
-          </div>
+        <div id="barra-fechamento-balancete" class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 flex flex-wrap items-center justify-end gap-3">
           <div id="acoes-fechamento-tesouraria" class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="abrirModalSaldoAnterior()"
               class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-300">
@@ -229,6 +210,36 @@
               class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold border border-indigo-200">
               Transportar Saldo p/ Próximo Mês
             </button>
+          </div>
+        </div>
+
+        <!-- PAINEL CONSOLIDADO EXCLUSIVO DO TESOUREIRO (USUÁRIO COMUM) -->
+        <div id="painel-consolidado-tesoureiro" class="hidden no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Consolidado da Unidade — Entradas, Saídas e Saldo Total</h3>
+              <p class="text-[11px] text-slate-500">Resumo por mês (quantidade e valores) e saldo consolidado de toda a unidade.</p>
+            </div>
+            <button type="button" onclick="alternarPainelConsolidadoTesoureiro()"
+              class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              Fechar Consolidado
+            </button>
+          </div>
+          <div id="resumo-geral-tesoureiro" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-200 rounded-xl overflow-hidden">
+              <thead class="bg-slate-100 uppercase font-bold text-slate-700">
+                <tr>
+                  <th class="py-2.5 px-3">Competência (Mês/Ano)</th>
+                  <th class="py-2.5 px-3 text-center">Qtd. Entradas</th>
+                  <th class="py-2.5 px-3 text-right">Total Entradas (R$)</th>
+                  <th class="py-2.5 px-3 text-center">Qtd. Saídas</th>
+                  <th class="py-2.5 px-3 text-right">Total Saídas (R$)</th>
+                  <th class="py-2.5 px-3 text-right">Saldo do Mês (R$)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-consolidado-tesoureiro" class="divide-y divide-slate-200"></tbody>
+            </table>
           </div>
         </div>
 
@@ -306,17 +317,48 @@
               <h2 class="text-base font-extrabold text-slate-900">Cadastro de Membros &amp; Dizimistas</h2>
               <p class="text-xs text-slate-500">Registros vinculados exclusivamente à congregação ativa.</p>
             </div>
-            <div id="filtro-membros-admin" class="hidden flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
-              <span class="text-xs font-bold text-slate-500">Congregação:</span>
-              <select id="select-membros-congregacao" onchange="trocarCongregacaoMembrosAdmin(this.value)"
-                class="bg-transparent text-xs font-extrabold text-slate-900 focus:outline-none"></select>
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="filtro-membros-admin" class="hidden flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                <span class="text-xs font-bold text-slate-500">Congregação:</span>
+                <select id="select-membros-congregacao" onchange="trocarCongregacaoMembrosAdmin(this.value)"
+                  class="bg-transparent text-xs font-extrabold text-slate-900 focus:outline-none"></select>
+              </div>
+
+              <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                <span class="text-xs font-bold text-slate-500">Competência:</span>
+                <select id="select-membros-mes" onchange="alterarCompetenciaMembros()"
+                  class="bg-transparent text-xs font-extrabold text-emerald-700 focus:outline-none">
+                  <option value="1">JANEIRO</option>
+                  <option value="2">FEVEREIRO</option>
+                  <option value="3">MARÇO</option>
+                  <option value="4">ABRIL</option>
+                  <option value="5">MAIO</option>
+                  <option value="6">JUNHO</option>
+                  <option value="7">JULHO</option>
+                  <option value="8">AGOSTO</option>
+                  <option value="9">SETEMBRO</option>
+                  <option value="10">OUTUBRO</option>
+                  <option value="11" selected>NOVEMBRO</option>
+                  <option value="12">DEZEMBRO</option>
+                </select>
+                <span class="text-slate-400">/</span>
+                <input type="number" id="input-membros-ano" value="2026" min="2020" max="2099" onchange="alterarCompetenciaMembros()"
+                  class="w-16 bg-transparent text-xs font-extrabold text-slate-900 focus:outline-none" />
+              </div>
+
+              <button type="button" onclick="exportarMembrosDizimosCSV()"
+                class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs">
+                Exportar Competência (Excel)
+              </button>
             </div>
           </div>
 
-          <form onsubmit="salvarMembro(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <form onsubmit="salvarMembro(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input type="text" id="membro-nome" required placeholder="Nome completo do membro"
               class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             <input type="text" id="membro-telefone" placeholder="Telefone / WhatsApp"
+              class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" step="0.01" min="0" id="membro-valor-dizimo" placeholder="Valor Dizimado (R$)"
               class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
             <button type="submit"
               class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
@@ -330,10 +372,12 @@
                 <tr>
                   <th class="py-2.5 px-3">Nome</th>
                   <th class="py-2.5 px-3">Telefone</th>
+                  <th class="py-2.5 px-3 text-right">Valor Dizimista na Competência Selecionada</th>
                   <th class="py-2.5 px-3 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody id="tbody-membros" class="divide-y divide-slate-200"></tbody>
+              <tfoot id="tfoot-membros" class="bg-slate-50 font-extrabold text-slate-900 border-t border-slate-300"></tfoot>
             </table>
           </div>
         </div>
@@ -619,6 +663,26 @@
     const STORAGE_KEY_CONFIG = 'gvc_supabase_config_v2';
     const STORAGE_KEY_SESSAO = 'gvc_sessao_usuario_v1';
 
+    const MEMBROS_FICTICIOS_BLOQUEADOS = new Set([
+      'ana paula ferreira',
+      'joao pedro almeida',
+      'maria helena santos',
+      'ricardo oliveira costa'
+    ]);
+
+    function ehMembroFicticioRemovido(membro) {
+      const nomeNorm = String((membro && membro.nome) || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return MEMBROS_FICTICIOS_BLOQUEADOS.has(nomeNorm);
+    }
+
+    function filtrarMembrosValidos(lista) {
+      return (Array.isArray(lista) ? lista : []).filter(m => m && !ehMembroFicticioRemovido(m));
+    }
+
     const MESES_NOMES = [
       '', 'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
       'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
@@ -651,6 +715,7 @@
         { id: 'usr-gvcembu', nome: 'Tesoureiro GVC Embu', username: 'gvcembu', senhaHash: 'Gvcembu', perfil: 'USUARIO', congregacaoId: 'cong-1', ativo: true }
       ],
       membros: [],
+      dizimosPorMembroCompetencia: {},
       lancamentos: [],
       saldosAnterioresPorCompetencia: {},
       congregacaoAtivaId: 'cong-1',
@@ -822,8 +887,9 @@
       const cong = normalizarIdCongregacaoEstrito(item.congregacaoId, 'cong-1');
       const cat = String(item.categoria || '').trim().toLowerCase().replace(/\s+/g, ' ');
       const desc = String(item.descricao || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const membro = String(item.membro_nome || item.membroNome || '').trim().toLowerCase().replace(/\s+/g, ' ');
       const val = normalizarValorPositivo(item.valor).toFixed(2);
-      return `${cong}|${Number(item.ano)}-${Number(item.mes)}|${item.tipo}|${cat}|${desc}|${val}`;
+      return `${cong}|${Number(item.ano)}-${Number(item.mes)}|${item.tipo}|${cat}|${desc}|${membro}|${val}`;
     }
 
     function deduplicarLancamentos(lista) {
@@ -839,6 +905,7 @@
         const congId = normalizarIdCongregacaoEstrito(bruto.congregacaoId || bruto.congregacao_id, 'cong-1');
         const tipo = normalizarTipoLancamento(bruto.tipo);
         const valor = normalizarValorPositivo(bruto.valor);
+        const membroNome = String(bruto.membro_nome || bruto.membroNome || '').trim();
 
         const item = {
           id: String(bruto.id || `lanc-${congId}-${ano}-${mes}-${resultado.length}`),
@@ -849,19 +916,20 @@
           tipo,
           categoria: String(bruto.categoria || bruto.descricao || 'Movimentação').trim(),
           descricao: String(bruto.descricao || bruto.obs || '').trim(),
+          membro_nome: membroNome,
           valor
         };
 
-        if (ehItemSupervisaoGVC(item)) {
-          const chaveSup = `${congId}|${ano}-${mes}`;
+        if (vistosId.has(item.id)) continue;
+
+        if (item.tipo === 'SAIDA' && ehItemSupervisaoGVC(item)) {
+          const chaveSup = `${item.congregacaoId}|${item.ano}-${item.mes}`;
           if (supervisaoPorCompetencia.has(chaveSup)) continue;
           supervisaoPorCompetencia.add(chaveSup);
-          item.categoria = 'Dízimo (Supervisão GVC)';
-          item.descricao = String(bruto.descricao || '').trim();
         }
 
         const assinatura = gerarAssinaturaUnicaLancamento(item);
-        if (vistosId.has(item.id) || vistosAssinatura.has(assinatura)) continue;
+        if (vistosAssinatura.has(assinatura)) continue;
 
         vistosId.add(item.id);
         vistosAssinatura.add(assinatura);
@@ -875,226 +943,168 @@
       return `${normalizarIdCongregacaoEstrito(congId, 'cong-1')}|${Number(ano)}-${Number(mes)}`;
     }
 
+    function obterChavesCompetenciaCompativeis(congId, ano, mes) {
+      const idNorm = normalizarIdCongregacaoEstrito(congId, 'cong-1');
+      const a = Number(ano);
+      const m = Number(mes);
+      const mPad = String(m).padStart(2, '0');
+      return Array.from(new Set([
+        `${idNorm}|${a}-${m}`,
+        `${idNorm}|${a}-${mPad}`,
+        `${idNorm}-${a}-${m}`,
+        `${idNorm}-${a}-${mPad}`
+      ]));
+    }
+
     function obterSaldoAnteriorCompetencia(congId, ano, mes) {
-      const congLimpa = normalizarIdCongregacaoEstrito(congId, 'cong-1');
-      const anoNum = Number(ano);
-      const mesNum = Number(mes);
-      const saldos = estadoSistema.saldosAnterioresPorCompetencia || {};
-
-      const chavesPossiveis = [
-        `${congLimpa}|${anoNum}-${mesNum}`,
-        `${congLimpa}|${anoNum}-${String(mesNum).padStart(2, '0')}`,
-        `${congLimpa}_${anoNum}-${mesNum}`,
-        `${congLimpa}_${anoNum}-${String(mesNum).padStart(2, '0')}`
-      ];
-
-      if (congLimpa === 'cong-1') {
-        chavesPossiveis.push(`${anoNum}-${mesNum}`, `${anoNum}-${String(mesNum).padStart(2, '0')}`);
-      }
-
-      for (const ch of chavesPossiveis) {
-        if (Object.prototype.hasOwnProperty.call(saldos, ch) && saldos[ch] !== undefined && saldos[ch] !== null && saldos[ch] !== '') {
-          return normalizarSaldoComSinal(saldos[ch]);
+      const mapa = estadoSistema.saldosAnterioresPorCompetencia || {};
+      const chaves = obterChavesCompetenciaCompativeis(congId, ano, mes);
+      for (const ch of chaves) {
+        if (mapa[ch] !== undefined && mapa[ch] !== null && mapa[ch] !== '') {
+          return normalizarSaldoComSinal(mapa[ch]);
         }
-      }
-
-      const prevMes = mesNum === 1 ? 12 : mesNum - 1;
-      const prevAno = mesNum === 1 ? anoNum - 1 : anoNum;
-      const itensAnterior = deduplicarLancamentos(estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congLimpa &&
-          Number(l.mes) === prevMes && Number(l.ano) === prevAno
-      );
-      if (itensAnterior.length > 0) {
-        const chavePrev = obterChaveCompetencia(congLimpa, prevAno, prevMes);
-        const saldoBasePrev = Object.prototype.hasOwnProperty.call(saldos, chavePrev) ? normalizarSaldoComSinal(saldos[chavePrev]) : 0;
-        const entPrev = itensAnterior.filter(l => l.tipo === 'ENTRADA').reduce((s, i) => Number((s + normalizarValorPositivo(i.valor)).toFixed(2)), 0);
-        const saiPrev = itensAnterior.filter(l => l.tipo === 'SAIDA').reduce((s, i) => Number((s + normalizarValorPositivo(i.valor)).toFixed(2)), 0);
-        return Number((saldoBasePrev + entPrev - saiPrev).toFixed(2));
       }
       return 0;
     }
 
-    function formatarMoeda(valor) {
-      const num = Number(valor || 0);
-      const sinal = num < 0 ? '-' : '';
-      return `${sinal}${Math.abs(num).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-
-    function mostrarToast(msg, tipo = 'info') {
-      const box = document.getElementById('toast-notificacao');
-      if (!box) return;
-      box.textContent = msg;
-      box.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white transition-all ${
-        tipo === 'erro' ? 'bg-rose-600' : tipo === 'sucesso' ? 'bg-emerald-600' : 'bg-slate-900'
-      }`;
-      box.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 3500);
-    }
-
     function salvarEstadoLocal() {
       try {
-        estadoSistema.lancamentos = deduplicarLancamentos(estadoSistema.lancamentos);
+        estadoSistema.membros = filtrarMembrosValidos(estadoSistema.membros);
         localStorage.setItem(STORAGE_KEY_ESTADO, JSON.stringify(estadoSistema));
       } catch (e) {
-        console.error('Erro ao salvar estado local:', e);
+        console.warn('Falha ao salvar cache local:', e);
       }
     }
 
     function carregarEstadoLocal() {
       try {
-        const salvo = JSON.parse(localStorage.getItem(STORAGE_KEY_ESTADO) || 'null');
-        if (salvo && typeof salvo === 'object') {
-          estadoSistema = {
-            ...estadoSistema,
-            ...salvo,
-            lancamentos: deduplicarLancamentos(salvo.lancamentos || [])
-          };
+        const bruto = localStorage.getItem(STORAGE_KEY_ESTADO);
+        if (!bruto) {
+          garantirUsuariosPadrao();
+          return;
         }
+        const parsed = JSON.parse(bruto);
+        if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.congregacoes) && parsed.congregacoes.length > 0) {
+            estadoSistema.congregacoes = parsed.congregacoes;
+          }
+          if (Array.isArray(parsed.nucleos)) estadoSistema.nucleos = parsed.nucleos;
+          if (Array.isArray(parsed.usuarios) && parsed.usuarios.length > 0) {
+            estadoSistema.usuarios = parsed.usuarios;
+          }
+          if (Array.isArray(parsed.membros)) {
+            estadoSistema.membros = filtrarMembrosValidos(parsed.membros);
+          }
+          if (parsed.dizimosPorMembroCompetencia && typeof parsed.dizimosPorMembroCompetencia === 'object') {
+            estadoSistema.dizimosPorMembroCompetencia = parsed.dizimosPorMembroCompetencia;
+          }
+          if (Array.isArray(parsed.lancamentos)) {
+            estadoSistema.lancamentos = deduplicarLancamentos(parsed.lancamentos);
+          }
+          if (parsed.saldosAnterioresPorCompetencia && typeof parsed.saldosAnterioresPorCompetencia === 'object') {
+            estadoSistema.saldosAnterioresPorCompetencia = parsed.saldosAnterioresPorCompetencia;
+          }
+          if (parsed.congregacaoAtivaId) {
+            estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(parsed.congregacaoAtivaId, 'cong-1');
+          }
+          if (parsed.mesSelecionado) estadoSistema.mesSelecionado = Number(parsed.mesSelecionado);
+          if (parsed.anoSelecionado) estadoSistema.anoSelecionado = Number(parsed.anoSelecionado);
+        }
+        garantirUsuariosPadrao();
       } catch (e) {
-        console.error('Erro ao carregar estado local:', e);
+        console.warn('Falha ao ler cache local:', e);
+        garantirUsuariosPadrao();
       }
     }
 
-    async function carregarDadosDoSupabase() {
+    function atualizarStatusBancoUI(online) {
+      const badge = document.getElementById('badge-status-banco');
+      if (!badge) return;
+      if (online) {
+        badge.textContent = 'Supabase Online';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else {
+        badge.textContent = 'Modo Local (Offline)';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+    }
+
+    async function carregarDoSupabase() {
       const cfg = obterConfigSupabase();
+      if (!cfg.url || !cfg.key) return false;
       const headers = criarHeadersSupabase(cfg.key);
 
       try {
-        const [respEstado, respLanc, respCong, respUsr, respMem] = await Promise.all([
-          fetch(`${cfg.url}/rest/v1/gvc_estado_sistema?select=*&limit=1`, { headers }),
-          fetch(`${cfg.url}/rest/v1/gvc_lancamentos?select=*`, { headers }),
-          fetch(`${cfg.url}/rest/v1/gvc_congregacoes?select=*`, { headers }),
-          fetch(`${cfg.url}/rest/v1/gvc_usuarios?select=*`, { headers }),
-          fetch(`${cfg.url}/rest/v1/gvc_membros?select=*`, { headers })
+        const [respEstado, respLanc, respCong, respUsr, respMemb] = await Promise.all([
+          fetch(`${cfg.url}/rest/v1/gvc_estado_sistema?id=eq.principal&select=*`, { headers }).catch(() => null),
+          fetch(`${cfg.url}/rest/v1/gvc_lancamentos?select=*`, { headers }).catch(() => null),
+          fetch(`${cfg.url}/rest/v1/gvc_congregacoes?select=*`, { headers }).catch(() => null),
+          fetch(`${cfg.url}/rest/v1/gvc_usuarios?select=*`, { headers }).catch(() => null),
+          fetch(`${cfg.url}/rest/v1/gvc_membros?select=*`, { headers }).catch(() => null)
         ]);
 
-        let todosLancamentos = [...(estadoSistema.lancamentos || [])];
+        let conectou = false;
+        let todosLancamentos = [];
 
         if (respEstado && respEstado.ok) {
-          const rowsEstado = await respEstado.json();
-          if (Array.isArray(rowsEstado) && rowsEstado.length > 0 && rowsEstado[0].estado_json) {
-            const ej = rowsEstado[0].estado_json;
-            if (Array.isArray(ej.congregacoes) && ej.congregacoes.length > 0) {
-              estadoSistema.congregacoes = ej.congregacoes;
-            }
-            if (Array.isArray(ej.nucleos)) {
-              estadoSistema.nucleos = ej.nucleos;
-            }
-            if (Array.isArray(ej.usuarios) && ej.usuarios.length > 0) {
-              estadoSistema.usuarios = ej.usuarios;
-            }
-            if (Array.isArray(ej.membros)) {
-              estadoSistema.membros = ej.membros;
-            }
-            const mapaSaldos = ej.saldosAnterioresPorCompetencia || ej.saldosAnteriores || ej.saldos_anteriores || ej.saldoAnterior;
-            if (mapaSaldos && typeof mapaSaldos === 'object') {
-              estadoSistema.saldosAnterioresPorCompetencia = {
-                ...(estadoSistema.saldosAnterioresPorCompetencia || {}),
-                ...mapaSaldos
-              };
-            }
-            if (Array.isArray(ej.lancamentos)) {
-              todosLancamentos.push(...ej.lancamentos);
-            }
-            if (ej.linhasBalancetePorCompetencia && typeof ej.linhasBalancetePorCompetencia === 'object') {
-              for (const [compKey, bloco] of Object.entries(ej.linhasBalancetePorCompetencia)) {
-                const mMatch = compKey.match(/(\d{4})-(\d{1,2})/);
-                const anoB = mMatch ? parseInt(mMatch[1], 10) : 2026;
-                const mesB = mMatch ? parseInt(mMatch[2], 10) : 11;
-                const cId = compKey.includes('|') ? compKey.split('|')[0] : 'cong-1';
-                if (bloco && bloco.saldoAnterior !== undefined && bloco.saldoAnterior !== null) {
-                  estadoSistema.saldosAnterioresPorCompetencia[obterChaveCompetencia(cId, anoB, mesB)] = normalizarSaldoComSinal(bloco.saldoAnterior);
-                }
-                if (bloco && Array.isArray(bloco.entradas)) {
-                  bloco.entradas.forEach((ent, idx) => {
-                    const catEnt = String(ent.categoria || ent.descricao || 'Entrada');
-                    if (/saldo\s+anterior/i.test(catEnt)) {
-                      estadoSistema.saldosAnterioresPorCompetencia[obterChaveCompetencia(cId, anoB, mesB)] = normalizarSaldoComSinal(ent.valor);
-                      return;
-                    }
-                    todosLancamentos.push({
-                      id: ent.id || `legacy-ent-${cId}-${anoB}-${mesB}-${idx}`,
-                      congregacaoId: cId,
-                      ano: anoB,
-                      mes: mesB,
-                      tipo: 'ENTRADA',
-                      categoria: catEnt,
-                      descricao: ent.obs || '',
-                      valor: normalizarValorPositivo(ent.valor)
-                    });
-                  });
-                }
-                if (bloco && Array.isArray(bloco.saidas)) {
-                  bloco.saidas.forEach((sai, idx) => {
-                    todosLancamentos.push({
-                      id: sai.id || `legacy-sai-${cId}-${anoB}-${mesB}-${idx}`,
-                      congregacaoId: cId,
-                      ano: anoB,
-                      mes: mesB,
-                      tipo: 'SAIDA',
-                      categoria: sai.categoria || sai.descricao || 'Saída',
-                      descricao: sai.obs || '',
-                      valor: normalizarValorPositivo(sai.valor)
-                    });
-                  });
-                }
+          conectou = true;
+          const rows = await respEstado.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const dados = rows[0].dados || rows[0].estado || rows[0];
+            if (dados && typeof dados === 'object') {
+              if (Array.isArray(dados.congregacoes) && dados.congregacoes.length > 0) {
+                estadoSistema.congregacoes = dados.congregacoes;
+              }
+              if (Array.isArray(dados.usuarios) && dados.usuarios.length > 0) {
+                estadoSistema.usuarios = dados.usuarios;
+              }
+              if (Array.isArray(dados.membros)) {
+                estadoSistema.membros = filtrarMembrosValidos(dados.membros);
+              }
+              if (dados.dizimosPorMembroCompetencia && typeof dados.dizimosPorMembroCompetencia === 'object') {
+                estadoSistema.dizimosPorMembroCompetencia = {
+                  ...estadoSistema.dizimosPorMembroCompetencia,
+                  ...dados.dizimosPorMembroCompetencia
+                };
+              }
+              if (dados.saldosAnterioresPorCompetencia && typeof dados.saldosAnterioresPorCompetencia === 'object') {
+                estadoSistema.saldosAnterioresPorCompetencia = {
+                  ...estadoSistema.saldosAnterioresPorCompetencia,
+                  ...dados.saldosAnterioresPorCompetencia
+                };
+              }
+              if (Array.isArray(dados.lancamentos)) {
+                todosLancamentos.push(...dados.lancamentos);
               }
             }
           }
         }
 
         if (respCong && respCong.ok) {
+          conectou = true;
           const rowsCong = await respCong.json();
           if (Array.isArray(rowsCong) && rowsCong.length > 0) {
             estadoSistema.congregacoes = rowsCong.map(c => ({
-              id: String(c.id).trim(),
-              nome: c.nome || `UNIDADE (${String(c.id).trim()})`,
-              pastor: c.pastor || '',
-              cidade: c.cidade || '',
+              id: normalizarIdCongregacaoEstrito(c.id, 'cong-1'),
+              nome: String(c.nome || 'Congregação GVC').trim(),
+              pastor: String(c.pastor || '').trim(),
+              cidade: String(c.cidade || '').trim(),
               ativa: c.ativa !== false
             }));
           }
         }
 
-        const idsRegistrados = new Set((estadoSistema.congregacoes || []).map(c => String(c.id).trim()));
-        for (const l of todosLancamentos) {
-          const cid = normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1');
-          if (!idsRegistrados.has(cid)) {
-            idsRegistrados.add(cid);
-            estadoSistema.congregacoes.push({
-              id: cid,
-              nome: `UNIDADE (${cid})`,
-              pastor: '',
-              cidade: '',
-              ativa: true
-            });
-          }
-        }
-        for (const m of (estadoSistema.membros || [])) {
-          const cid = normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1');
-          if (!idsRegistrados.has(cid)) {
-            idsRegistrados.add(cid);
-            estadoSistema.congregacoes.push({
-              id: cid,
-              nome: `UNIDADE (${cid})`,
-              pastor: '',
-              cidade: '',
-              ativa: true
-            });
-          }
-        }
-
         if (respUsr && respUsr.ok) {
+          conectou = true;
           const rowsUsr = await respUsr.json();
           if (Array.isArray(rowsUsr) && rowsUsr.length > 0) {
             estadoSistema.usuarios = rowsUsr.map(u => ({
               id: String(u.id),
-              nome: u.nome,
-              username: u.username,
-              telefone: u.celular || u.telefone || '',
-              senhaHash: u.senha_hash || u.senhaHash || '',
-              perfil: u.perfil || 'USUARIO',
+              nome: String(u.nome || u.username || '').trim(),
+              username: String(u.username || '').trim(),
+              telefone: String(u.telefone || u.celular || '').trim(),
+              senhaHash: String(u.senha_hash || u.senhaHash || '').trim(),
+              perfil: String(u.perfil || 'USUARIO').trim(),
               congregacaoId: normalizarIdCongregacaoEstrito(u.congregacao_id || u.congregacaoId, 'cong-1'),
               ativo: u.ativo !== false,
               trocaSenhaObrigatoria: Boolean(u.troca_senha_obrigatoria || u.trocaSenhaObrigatoria)
@@ -1102,20 +1112,22 @@
           }
         }
 
-        if (respMem && respMem.ok) {
-          const rowsMem = await respMem.json();
-          if (Array.isArray(rowsMem) && rowsMem.length > 0) {
-            estadoSistema.membros = rowsMem.map(m => ({
+        if (respMemb && respMemb.ok) {
+          conectou = true;
+          const rowsMemb = await respMemb.json();
+          if (Array.isArray(rowsMemb) && rowsMemb.length > 0) {
+            estadoSistema.membros = filtrarMembrosValidos(rowsMemb.map(m => ({
               id: String(m.id),
               congregacaoId: normalizarIdCongregacaoEstrito(m.congregacao_id || m.congregacaoId, 'cong-1'),
-              nome: m.nome,
-              telefone: m.telefone || '',
+              nome: String(m.nome || '').trim(),
+              telefone: String(m.telefone || '').trim(),
               ativo: m.ativo !== false
-            }));
+            })));
           }
         }
 
         if (respLanc && respLanc.ok) {
+          conectou = true;
           const rowsLanc = await respLanc.json();
           if (Array.isArray(rowsLanc) && rowsLanc.length > 0) {
             for (const r of rowsLanc) {
@@ -1136,439 +1148,709 @@
                 tipo: normalizarTipoLancamento(r.tipo),
                 categoria: catR,
                 descricao: r.descricao && r.descricao !== r.categoria ? r.descricao : (r.obs || ''),
+                membro_nome: String(r.membro_nome || r.membroNome || '').trim(),
                 valor: normalizarValorPositivo(r.valor)
               });
             }
           }
         }
 
-        estadoSistema.lancamentos = deduplicarLancamentos(todosLancamentos);
+        if (todosLancamentos.length > 0) {
+          estadoSistema.lancamentos = deduplicarLancamentos(todosLancamentos);
+        }
+
         garantirUsuariosPadrao();
         salvarEstadoLocal();
-        atualizarStatusBancoUI(true);
+        atualizarStatusBancoUI(conectou);
+        return conectou;
       } catch (e) {
-        console.warn('Modo offline/local ativo:', e);
-        garantirUsuariosPadrao();
+        console.warn('Erro ao sincronizar do Supabase:', e);
         atualizarStatusBancoUI(false);
-      }
-
-      if (usuarioLogado) {
-        preencherSeletoresUnidadeECompetencia();
-        renderizarTudo();
+        return false;
       }
     }
 
     async function persistirNoSupabase(lancamentoIndividual = null) {
       salvarEstadoLocal();
       const cfg = obterConfigSupabase();
-      const headers = criarHeadersSupabase(cfg.key, { Prefer: 'resolution=merge-duplicates' });
+      if (!cfg.url || !cfg.key) return false;
+      const headers = criarHeadersSupabase(cfg.key, {
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      });
 
       try {
-        const estadoSeguro = {
-          ...estadoSistema,
-          usuarios: (estadoSistema.usuarios || []).map(({ senha, ...resto }) => resto)
-        };
-
         await fetch(`${cfg.url}/rest/v1/gvc_estado_sistema`, {
           method: 'POST',
           headers,
           body: JSON.stringify({
-            id: 1,
-            estado_json: estadoSeguro,
+            id: 'principal',
+            dados: {
+              congregacoes: estadoSistema.congregacoes,
+              usuarios: estadoSistema.usuarios,
+              membros: estadoSistema.membros,
+              dizimosPorMembroCompetencia: estadoSistema.dizimosPorMembroCompetencia,
+              saldosAnterioresPorCompetencia: estadoSistema.saldosAnterioresPorCompetencia,
+              lancamentos: estadoSistema.lancamentos
+            },
             atualizado_em: new Date().toISOString()
           })
-        });
+        }).catch(() => null);
 
         if (lancamentoIndividual) {
-          await fetch(`${cfg.url}/rest/v1/gvc_lancamentos`, {
+          const payloadLanc = {
+            id: lancamentoIndividual.id,
+            congregacao_id: lancamentoIndividual.congregacaoId,
+            mes: lancamentoIndividual.mes,
+            ano: lancamentoIndividual.ano,
+            data: lancamentoIndividual.data,
+            tipo: lancamentoIndividual.tipo,
+            categoria: lancamentoIndividual.categoria,
+            descricao: lancamentoIndividual.descricao,
+            membro_nome: lancamentoIndividual.membro_nome || '',
+            valor: lancamentoIndividual.valor
+          };
+          const respUpsert = await fetch(`${cfg.url}/rest/v1/gvc_lancamentos`, {
             method: 'POST',
             headers,
-            body: JSON.stringify({
-              id: lancamentoIndividual.id,
-              congregacao_id: lancamentoIndividual.congregacaoId,
-              mes: lancamentoIndividual.mes,
-              ano: lancamentoIndividual.ano,
-              data: lancamentoIndividual.data,
-              tipo: lancamentoIndividual.tipo,
-              categoria: lancamentoIndividual.categoria,
-              descricao: lancamentoIndividual.descricao,
-              valor: lancamentoIndividual.valor
-            })
+            body: JSON.stringify(payloadLanc)
           });
+          if (!respUpsert.ok) {
+            const { membro_nome, ...payloadSemMembroNome } = payloadLanc;
+            await fetch(`${cfg.url}/rest/v1/gvc_lancamentos`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(payloadSemMembroNome)
+            });
+          }
         }
         atualizarStatusBancoUI(true);
+        return true;
       } catch (e) {
-        console.warn('Falha ao sincronizar com Supabase:', e);
+        console.warn('Falha ao persistir no Supabase:', e);
         atualizarStatusBancoUI(false);
+        return false;
       }
     }
 
-    function atualizarStatusBancoUI(online) {
-      const badge = document.getElementById('badge-status-banco');
-      if (!badge) return;
-      if (online) {
-        badge.textContent = 'Supabase Online';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-      } else {
-        badge.textContent = 'Modo Local (Offline)';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
-      }
-    }
-
-    async function sincronizarTudoAdmin() {
-      if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
-      mostrarToast('Sincronizando todo o sistema com Supabase...');
-      await persistirNoSupabase();
-      await carregarDadosDoSupabase();
-      mostrarToast('Sistema sincronizado com sucesso!', 'sucesso');
-    }
-
-    async function fazerLogin(event) {
-      if (event) event.preventDefault();
+    async function excluirLancamentoSupabase(idLancamento) {
+      const cfg = obterConfigSupabase();
+      if (!cfg.url || !cfg.key || !idLancamento) return;
+      const headers = criarHeadersSupabase(cfg.key);
       try {
-        const inputUser = document.getElementById('login-usuario');
-        const inputPass = document.getElementById('login-senha');
-        const erroEl = document.getElementById('login-erro');
-        if (!inputUser || !inputPass) return;
-
-        const user = inputUser.value.trim().toLowerCase();
-        const pass = inputPass.value;
-        const passHash = await gerarHashSenha(pass);
-
-        garantirUsuariosPadrao();
-
-        const encontrado = (estadoSistema.usuarios || []).find(u => {
-          if (u.ativo === false) return false;
-          const uname = String(u.username || '').trim().toLowerCase();
-          if (uname !== user) return false;
-          const armazenada = String(u.senhaHash || u.senha_hash || u.senha || '');
-          return armazenada === pass
-            || armazenada === passHash
-            || (user === 'admin' && pass === 'gvc2026')
-            || (user === 'gvcembu' && pass === 'Gvcembu');
+        await fetch(`${cfg.url}/rest/v1/gvc_lancamentos?id=eq.${encodeURIComponent(idLancamento)}`, {
+          method: 'DELETE',
+          headers
         });
+      } catch (e) {
+        console.warn('Erro ao remover lançamento no Supabase:', e);
+      }
+    }
 
-        if (!encontrado) {
-          if (erroEl) {
-            erroEl.textContent = 'Usuário ou senha inválidos.';
-            erroEl.classList.remove('hidden');
-          }
-          return;
+    function mostrarToast(mensagem, tipo = 'sucesso') {
+      const el = document.getElementById('toast-notificacao');
+      if (!el) return;
+      el.textContent = mensagem;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white ${
+        tipo === 'erro' ? 'bg-rose-600' : 'bg-emerald-600'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function formatarMoeda(valor) {
+      const num = Number(valor || 0);
+      return num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function normalizarTextoComparacao(txt) {
+      return String(txt || '')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, ' ');
+    }
+
+    function ehItemDizimo(item) {
+      const texto = normalizarTextoComparacao(`${item.categoria || ''} ${item.descricao || ''}`);
+      return texto.includes('dizimo') && !texto.includes('supervisao');
+    }
+
+    function lancamentoPertenceAoMembro(lancamento, membro, congNorm) {
+      if (!lancamento || !membro) return false;
+      if (normalizarTipoLancamento(lancamento.tipo) !== 'ENTRADA') return false;
+      if (normalizarIdCongregacaoEstrito(lancamento.congregacaoId, 'cong-1') !== congNorm) return false;
+
+      const nomeNorm = normalizarTextoComparacao(membro.nome);
+      const membroColunaNorm = normalizarTextoComparacao(lancamento.membro_nome || lancamento.membroNome);
+      if (nomeNorm && membroColunaNorm) {
+        if (membroColunaNorm === nomeNorm || membroColunaNorm.includes(nomeNorm) || nomeNorm.includes(membroColunaNorm)) {
+          return true;
         }
+      }
 
-        const ehSenhaInicialPadrao = pass === '1234'
-          || String(encontrado.senhaHash || '') === '1234'
-          || Boolean(encontrado.trocaSenhaObrigatoria);
+      const mIdNorm = String(membro.id || '').trim();
+      const idStr = String(lancamento.id || '').trim();
+      if (mIdNorm && (idStr.includes(`-${mIdNorm}-`) || idStr.endsWith(`-${mIdNorm}`))) {
+        return true;
+      }
 
-        if (ehSenhaInicialPadrao) {
-          if (erroEl) erroEl.classList.add('hidden');
-          abrirModalEsqueciSenhaLogin(encontrado.username, true);
-          return;
-        }
+      if (!nomeNorm) return false;
 
-        if (erroEl) erroEl.classList.add('hidden');
-        usuarioLogado = {
-          id: encontrado.id,
-          nome: encontrado.nome,
-          username: encontrado.username,
-          perfil: encontrado.perfil,
-          congregacaoId: normalizarIdCongregacaoEstrito(encontrado.congregacaoId || encontrado.congregacao_id, 'cong-1')
+      const descNorm = normalizarTextoComparacao(lancamento.descricao);
+      const catNorm = normalizarTextoComparacao(lancamento.categoria);
+      const textoCompleto = `${catNorm} ${descNorm}`.trim();
+
+      if (descNorm === nomeNorm || descNorm === `dizimista: ${nomeNorm}` || descNorm === `membro: ${nomeNorm}`) {
+        return true;
+      }
+      if (textoCompleto.includes(nomeNorm)) {
+        return true;
+      }
+
+      const partesNome = nomeNorm.split(' ').filter(p => p.length >= 3);
+      if (partesNome.length >= 2) {
+        const primeiroEUltimo = `${partesNome[0]} ${partesNome[partesNome.length - 1]}`;
+        if (textoCompleto.includes(primeiroEUltimo)) return true;
+      }
+
+      return false;
+    }
+
+    function obterHistoricoCompetenciaMembro(membro, congId, ano, mes) {
+      const congNorm = normalizarIdCongregacaoEstrito(congId, 'cong-1');
+      const anoAlvo = Number(ano);
+      const mesAlvo = Number(mes);
+      let somaLanc = 0;
+      let qtdRegistros = 0;
+
+      for (const l of (estadoSistema.lancamentos || [])) {
+        if (Number(l.ano) !== anoAlvo || Number(l.mes) !== mesAlvo) continue;
+        if (!lancamentoPertenceAoMembro(l, membro, congNorm)) continue;
+        somaLanc = Number((somaLanc + normalizarValorPositivo(l.valor)).toFixed(2));
+        qtdRegistros += 1;
+      }
+
+      const mapaDizimos = estadoSistema.dizimosPorMembroCompetencia || {};
+      const chave = `${congNorm}|${membro.id}|${anoAlvo}-${mesAlvo}`;
+      const valMapa = (mapaDizimos[chave] !== undefined && mapaDizimos[chave] !== null && mapaDizimos[chave] !== '')
+        ? normalizarValorPositivo(mapaDizimos[chave])
+        : null;
+
+      const valorFinal = somaLanc > 0 ? somaLanc : (valMapa !== null ? valMapa : 0);
+      return {
+        ano: anoAlvo,
+        mes: mesAlvo,
+        valor: valorFinal,
+        qtdRegistros
+      };
+    }
+
+    function obterValorDizimoMembroCompetencia(congId, membroId, ano, mes) {
+      const congNorm = normalizarIdCongregacaoEstrito(congId, 'cong-1');
+      const membro = (estadoSistema.membros || []).find(m => String(m.id).trim() === String(membroId).trim());
+      if (membro) {
+        return obterHistoricoCompetenciaMembro(membro, congNorm, ano, mes).valor;
+      }
+
+      const chave = `${congNorm}|${membroId}|${Number(ano)}-${Number(mes)}`;
+      const mapa = estadoSistema.dizimosPorMembroCompetencia || {};
+      if (mapa[chave] !== undefined && mapa[chave] !== null && mapa[chave] !== '') {
+        return normalizarValorPositivo(mapa[chave]);
+      }
+      return 0;
+    }
+
+    async function salvarDizimoMembroCompetencia(membroId, valorBruto) {
+      const congId = obterCongregacaoMembrosAtual();
+      const mes = Number(document.getElementById('select-membros-mes')?.value || estadoSistema.mesSelecionado || 11);
+      const ano = Number(document.getElementById('input-membros-ano')?.value || estadoSistema.anoSelecionado || 2026);
+      const valor = normalizarValorPositivo(valorBruto);
+      const membro = (estadoSistema.membros || []).find(m => String(m.id) === String(membroId));
+      if (!membro) return;
+
+      if (!estadoSistema.dizimosPorMembroCompetencia) estadoSistema.dizimosPorMembroCompetencia = {};
+      const chave = `${congId}|${membro.id}|${ano}-${mes}`;
+      estadoSistema.dizimosPorMembroCompetencia[chave] = valor;
+
+      const idLancDizimo = `lanc-diz-${congId}-${membro.id}-${ano}-${mes}`;
+      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => String(l.id) !== idLancDizimo);
+
+      let lancAtualizado = null;
+      if (valor > 0) {
+        lancAtualizado = {
+          id: idLancDizimo,
+          congregacaoId: congId,
+          mes,
+          ano,
+          data: `${ano}-${String(mes).padStart(2, '0')}-01`,
+          tipo: 'ENTRADA',
+          categoria: 'Dízimos',
+          descricao: `Dizimista: ${membro.nome}`,
+          membro_nome: membro.nome,
+          valor
         };
-        localStorage.setItem(STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
-        iniciarSessaoAutenticada();
-      } catch (err) {
-        console.error('Erro no login:', err);
-        const erroEl = document.getElementById('login-erro');
-        if (erroEl) {
-          erroEl.textContent = 'Erro ao validar acesso. Tente novamente.';
-          erroEl.classList.remove('hidden');
-        }
+        estadoSistema.lancamentos.push(lancAtualizado);
+      } else {
+        await excluirLancamentoSupabase(idLancDizimo);
+      }
+
+      estadoSistema.lancamentos = deduplicarLancamentos(estadoSistema.lancamentos);
+      await persistirNoSupabase(lancAtualizado);
+      renderizarMembros();
+      renderizarBalanceteOficial();
+      mostrarToast(`Valor de ${membro.nome} (${MESES_NOMES[mes]}/${ano}) salvo com sucesso!`);
+    }
+
+    function ativarEdicaoDizimoMembro(membroId) {
+      const boxLeitura = document.getElementById(`dizimo-leitura-${membroId}`);
+      const boxEdicao = document.getElementById(`dizimo-edicao-${membroId}`);
+      const input = document.getElementById(`input-dizimo-membro-${membroId}`);
+      if (boxLeitura) boxLeitura.classList.add('hidden');
+      if (boxEdicao) boxEdicao.classList.remove('hidden');
+      if (input) {
+        input.focus();
+        input.select();
       }
     }
 
-    function restaurarSessaoLocal() {
-      try {
-        const sessao = JSON.parse(localStorage.getItem(STORAGE_KEY_SESSAO) || 'null');
-        if (sessao && sessao.username) {
-          usuarioLogado = {
-            id: sessao.id,
-            nome: sessao.nome,
-            username: sessao.username,
-            perfil: sessao.perfil,
-            congregacaoId: normalizarIdCongregacaoEstrito(sessao.congregacaoId, 'cong-1')
-          };
-          iniciarSessaoAutenticada();
-        }
-      } catch (e) {}
+    async function confirmarSalvarLinhaDizimoMembro(membroId) {
+      const input = document.getElementById(`input-dizimo-membro-${membroId}`);
+      const valor = input ? input.value : 0;
+      await salvarDizimoMembroCompetencia(membroId, valor);
     }
 
-    function iniciarSessaoAutenticada() {
-      document.getElementById('tela-login').classList.add('hidden');
-      document.getElementById('app-principal').classList.remove('hidden');
-
-      if (usuarioLogado.perfil !== 'ADMIN' && usuarioLogado.perfil !== 'PASTOR_GERAL') {
-        estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
+    function obterCongregacaoMembrosAtual() {
+      if (usuarioLogado && (usuarioLogado.perfil === 'ADMIN' || usuarioLogado.perfil === 'PASTOR_GERAL')) {
+        const sel = document.getElementById('select-membros-congregacao');
+        if (sel && sel.value) return normalizarIdCongregacaoEstrito(sel.value, 'cong-1');
       }
-
-      aplicarPermissoesUI();
-      preencherSeletoresUnidadeECompetencia();
-      mudarAba('balancete');
-      renderizarTudo();
+      if (usuarioLogado && usuarioLogado.congregacaoId) {
+        return normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
+      }
+      return normalizarIdCongregacaoEstrito(estadoSistema.congregacaoAtivaId, 'cong-1');
     }
 
-    function sairDoSistema() {
-      usuarioLogado = null;
-      localStorage.removeItem(STORAGE_KEY_SESSAO);
-      document.getElementById('app-principal').classList.add('hidden');
-      document.getElementById('tela-login').classList.remove('hidden');
+    function trocarCongregacaoMembrosAdmin(novaCongId) {
+      estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(novaCongId, 'cong-1');
+      renderizarMembros();
     }
 
-    function aplicarPermissoesUI() {
-      if (!usuarioLogado) return;
-      const perfilAtual = String(usuarioLogado.perfil || '').trim().toUpperCase();
-      const ehAdmin = perfilAtual === 'ADMIN';
-      const ehPastorGeral = perfilAtual === 'PASTOR_GERAL';
-      const ehPastorLocal = perfilAtual === 'PASTOR_LOCAL';
-      const ehConsultaGeral = ehAdmin || ehPastorGeral;
-      const podeTrocarUnidade = ehAdmin || ehPastorGeral;
-
-      const infoEl = document.getElementById('info-usuario-logado');
-      if (infoEl) {
-        infoEl.textContent = `${usuarioLogado.nome} • Perfil: ${usuarioLogado.perfil}`;
-      }
-
-      const controlesAdmin = document.getElementById('controles-banco-admin');
-      if (controlesAdmin) {
-        if (ehAdmin) {
-          controlesAdmin.classList.remove('hidden');
-          controlesAdmin.classList.add('flex');
-        } else {
-          controlesAdmin.classList.add('hidden');
-          controlesAdmin.classList.remove('flex');
-        }
-      }
-
-      const botoesEntradaSaida = document.querySelectorAll('#sec-balancete button');
-      botoesEntradaSaida.forEach(btn => {
-        const rotulo = (btn.textContent || '').toUpperCase();
-        if (rotulo.includes('NOVA ENTRADA') || rotulo.includes('NOVA SAÍDA') || rotulo.includes('NOVA SAIDA')) {
-          btn.disabled = ehConsultaGeral;
-          btn.setAttribute('aria-disabled', ehConsultaGeral ? 'true' : 'false');
-          btn.classList.toggle('hidden', ehConsultaGeral);
-          btn.classList.toggle('opacity-50', ehConsultaGeral);
-          btn.classList.toggle('cursor-not-allowed', ehConsultaGeral);
-        }
-      });
-
-      const btnNovaEntradaTopo = document.getElementById('btn-nova-entrada-topo');
-      const btnNovaSaidaTopo = document.getElementById('btn-nova-saida-topo');
-      const btnNovaEntradaPrincipal = document.getElementById('btn-nova-entrada-principal');
-      const btnNovaSaidaPrincipal = document.getElementById('btn-nova-saida-principal');
-      const acoesTesouraria = document.getElementById('acoes-fechamento-tesouraria');
-      const subtextoFechamento = document.getElementById('subtexto-fechamento-balancete');
-      const dashAdmin = document.getElementById('dashboard-evolucao-congregacoes');
-      const filtroMembrosAdmin = document.getElementById('filtro-membros-admin');
-      const formMembro = document.querySelector('#sec-membros form');
-      const formCongregacao = document.querySelector('#sec-congregacoes form');
-      const formUsuario = document.querySelector('#sec-usuarios form');
-      const btnRecuperarSenha = document.querySelector('#sec-usuarios button[onclick*="abrirModalRecuperarSenha"]');
-
-      [btnNovaEntradaTopo, btnNovaSaidaTopo, btnNovaEntradaPrincipal, btnNovaSaidaPrincipal].forEach(el => {
-        if (el) {
-          el.disabled = ehConsultaGeral;
-          el.setAttribute('aria-disabled', ehConsultaGeral ? 'true' : 'false');
-          el.classList.toggle('hidden', ehConsultaGeral);
-        }
-      });
-      if (acoesTesouraria) acoesTesouraria.classList.toggle('hidden', ehConsultaGeral);
-      if (dashAdmin) dashAdmin.classList.toggle('hidden', !ehConsultaGeral);
-      if (filtroMembrosAdmin) filtroMembrosAdmin.classList.toggle('hidden', !ehConsultaGeral);
-      const ocultarFormulariosGestao = ehPastorGeral || ehPastorLocal;
-      if (formMembro) formMembro.classList.toggle('hidden', ehPastorGeral);
-      if (formCongregacao) formCongregacao.classList.toggle('hidden', ocultarFormulariosGestao);
-      if (formUsuario) formUsuario.classList.toggle('hidden', ocultarFormulariosGestao);
-      if (btnRecuperarSenha) btnRecuperarSenha.classList.toggle('hidden', ocultarFormulariosGestao);
-      if (subtextoFechamento) {
-        subtextoFechamento.textContent = ehConsultaGeral
-          ? 'Modo Consulta Geral: visualização de todas as unidades e exportação de planilhas habilitadas.'
-          : 'Insira, edite ou exclua itens diretamente na competência isolada da unidade.';
-      }
-
-      const mostrarAbasGestao = ehAdmin || ehPastorGeral || ehPastorLocal;
-      const navCong = document.getElementById('nav-congregacoes');
-      const navUsr = document.getElementById('nav-usuarios');
-      if (navCong) {
-        navCong.classList.toggle('hidden', !mostrarAbasGestao);
-        navCong.style.display = mostrarAbasGestao ? 'inline-flex' : 'none';
-      }
-      if (navUsr) {
-        navUsr.classList.toggle('hidden', !mostrarAbasGestao);
-        navUsr.style.display = mostrarAbasGestao ? 'inline-flex' : 'none';
-      }
-
-      const selCong = document.getElementById('select-congregacao-ativa');
-      if (selCong) selCong.disabled = !podeTrocarUnidade;
+    function alterarCompetenciaMembros() {
+      renderizarMembros();
     }
 
-    function abrirAbaUsuarios() {
-      mudarAba('usuarios');
-      const secUsuarios = document.getElementById('sec-usuarios');
-      if (secUsuarios) {
-        secUsuarios.classList.remove('hidden');
-        secUsuarios.style.display = 'block';
+    function renderizarMembros() {
+      const tbody = document.getElementById('tbody-membros');
+      const tfoot = document.getElementById('tfoot-membros');
+      if (!tbody) return;
+
+      const congId = obterCongregacaoMembrosAtual();
+      const mes = Number(document.getElementById('select-membros-mes')?.value || estadoSistema.mesSelecionado || 11);
+      const ano = Number(document.getElementById('input-membros-ano')?.value || estadoSistema.anoSelecionado || 2026);
+      const podeExcluirMembro = !usuarioLogado || usuarioLogado.perfil !== 'PASTOR_LOCAL';
+
+      const lista = filtrarMembrosValidos(estadoSistema.membros).filter(
+        m => normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') === congId
+      );
+
+      if (lista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">Nenhum membro cadastrado nesta congregação.</td></tr>`;
+        if (tfoot) tfoot.innerHTML = '';
+        return;
       }
-      preencherSeletoresUnidadeECompetencia();
-      renderizarUsuarios();
+
+      let somaCompetencia = 0;
+
+      tbody.innerHTML = lista.map(m => {
+        const compMembro = obterHistoricoCompetenciaMembro(m, congId, ano, mes);
+        const valDizimo = compMembro.valor;
+        somaCompetencia = Number((somaCompetencia + valDizimo).toFixed(2));
+
+        const badgeCompetencia = valDizimo > 0
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+               ${MESES_NOMES[mes]}/${ano}: R$ ${formatarMoeda(valDizimo)}
+             </span>`
+          : `<span class="text-[11px] text-slate-400">Sem lançamento em ${MESES_NOMES[mes]}/${ano}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="py-3 px-3 font-bold text-slate-900">${escaparHTML(m.nome)}</td>
+            <td class="py-3 px-3 text-slate-600">${escaparHTML(m.telefone || '—')}</td>
+            <td class="py-3 px-3 text-right space-y-1.5">
+              <div id="dizimo-leitura-${escaparHTML(m.id)}" class="inline-flex items-center justify-end gap-2">
+                <span class="font-extrabold text-emerald-700 text-xs">R$ ${formatarMoeda(valDizimo)}</span>
+                <button type="button" onclick="ativarEdicaoDizimoMembro('${escaparHTML(m.id)}')"
+                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-[11px] font-bold">
+                  Editar
+                </button>
+              </div>
+              <div id="dizimo-edicao-${escaparHTML(m.id)}" class="hidden inline-flex items-center justify-end gap-1.5">
+                <input type="number" step="0.01" min="0" id="input-dizimo-membro-${escaparHTML(m.id)}"
+                  value="${valDizimo > 0 ? valDizimo.toFixed(2) : ''}" placeholder="0,00"
+                  class="w-24 px-2 py-1 rounded-lg border border-emerald-400 text-right text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="button" onclick="confirmarSalvarLinhaDizimoMembro('${escaparHTML(m.id)}')"
+                  class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">
+                  Salvar
+                </button>
+              </div>
+              <div class="flex flex-wrap justify-end gap-1 pt-0.5">
+                ${badgeCompetencia}
+              </div>
+            </td>
+            <td class="py-3 px-3 text-right">
+              ${podeExcluirMembro
+                ? `<button type="button" onclick="excluirMembro('${escaparHTML(m.id)}')" class="text-rose-600 hover:underline font-bold">Excluir</button>`
+                : `<span class="text-slate-400 text-[11px]">Somente leitura</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (tfoot) {
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="2" class="py-2.5 px-3 text-right uppercase text-[11px] text-slate-700">
+              Total na Competência (${MESES_NOMES[mes]}/${ano}):
+            </td>
+            <td class="py-2.5 px-3 text-right text-emerald-800">
+              R$ ${formatarMoeda(somaCompetencia)}
+            </td>
+            <td></td>
+          </tr>
+        `;
+      }
     }
 
-    function mudarAba(aba) {
-      const perfilAtual = String((usuarioLogado && usuarioLogado.perfil) || '').trim().toUpperCase();
-      const podeVerGestao = perfilAtual === 'ADMIN' || perfilAtual === 'PASTOR_GERAL' || perfilAtual === 'PASTOR_LOCAL';
-      if ((aba === 'congregacoes' || aba === 'usuarios') && !podeVerGestao) {
-        aba = 'balancete';
+    async function salvarMembro(event) {
+      event.preventDefault();
+      const nome = document.getElementById('membro-nome').value.trim();
+      const telefone = document.getElementById('membro-telefone').value.trim();
+      const valorDizimo = normalizarValorPositivo(document.getElementById('membro-valor-dizimo')?.value || 0);
+      if (!nome) return;
+
+      const congId = obterCongregacaoMembrosAtual();
+      const novoMembro = {
+        id: `memb-${Date.now()}`,
+        congregacaoId: congId,
+        nome,
+        telefone,
+        ativo: true
+      };
+
+      estadoSistema.membros.push(novoMembro);
+      document.getElementById('membro-nome').value = '';
+      document.getElementById('membro-telefone').value = '';
+      if (document.getElementById('membro-valor-dizimo')) document.getElementById('membro-valor-dizimo').value = '';
+
+      if (valorDizimo > 0) {
+        await salvarDizimoMembroCompetencia(novoMembro.id, valorDizimo);
+      } else {
+        await persistirNoSupabase();
+        renderizarMembros();
+        mostrarToast('Membro cadastrado com sucesso!');
       }
+    }
 
-      ['balancete', 'membros', 'congregacoes', 'usuarios'].forEach(nome => {
-        const sec = document.getElementById(`sec-${nome}`);
-        if (sec) {
-          const mostrar = nome === aba;
-          sec.classList.toggle('hidden', !mostrar);
-          sec.style.display = mostrar ? 'block' : 'none';
-        }
-      });
+    async function excluirMembro(idMembro) {
+      if (usuarioLogado && usuarioLogado.perfil === 'PASTOR_LOCAL') {
+        mostrarToast('Apenas o administrador pode excluir registros.', 'erro');
+        return;
+      }
+      estadoSistema.membros = (estadoSistema.membros || []).filter(m => String(m.id) !== String(idMembro));
+      await persistirNoSupabase();
+      renderizarMembros();
+      mostrarToast('Membro removido.');
+    }
 
-      document.querySelectorAll('.btn-aba').forEach(btn => {
-        const ativa = btn.getAttribute('data-aba') === aba;
-        btn.className = `btn-aba px-3.5 py-1.5 rounded-full text-xs font-bold ${
-          ativa ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'
-        }`;
-      });
+    function exportarMembrosDizimosCSV() {
+      const congId = obterCongregacaoMembrosAtual();
+      const nomeUnidade = obterNomeCongregacaoPorId(congId);
+      const mes = Number(document.getElementById('select-membros-mes')?.value || estadoSistema.mesSelecionado || 11);
+      const ano = Number(document.getElementById('input-membros-ano')?.value || estadoSistema.anoSelecionado || 2026);
+      const lista = filtrarMembrosValidos(estadoSistema.membros).filter(
+        m => normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') === congId
+      );
 
-      renderizarTudo();
+      const linhas = [
+        ['Unidade', nomeUnidade],
+        ['Competencia', `${MESES_NOMES[mes]}/${ano}`],
+        [],
+        ['Nome do Membro', 'Telefone', `Valor Dizimado (${MESES_NOMES[mes]}/${ano})`]
+      ];
+
+      let totalComp = 0;
+      for (const m of lista) {
+        const val = obterValorDizimoMembroCompetencia(congId, m.id, ano, mes);
+        totalComp += val;
+        linhas.push([m.nome, m.telefone || '', formatarMoeda(val)]);
+      }
+      linhas.push([]);
+      linhas.push(['TOTAL', '', formatarMoeda(totalComp)]);
+
+      const csv = '\uFEFF' + linhas.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Dizimistas_${nomeUnidade.replace(/[^a-zA-Z0-9]/g, '_')}_${MESES_NOMES[mes]}_${ano}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     function preencherSeletoresUnidadeECompetencia() {
       const selCong = document.getElementById('select-congregacao-ativa');
       const selMembrosCong = document.getElementById('select-membros-congregacao');
-      const selMes = document.getElementById('select-mes-ativo');
-      const inputAno = document.getElementById('input-ano-ativo');
-
-      const congregacoes = Array.isArray(estadoSistema.congregacoes) && estadoSistema.congregacoes.length > 0
-        ? estadoSistema.congregacoes
-        : [{ id: 'cong-1', nome: 'GVC EMBU (SÃO PAULO / SP)' }];
-
-      const perfilAtual = String((usuarioLogado && usuarioLogado.perfil) || '').trim().toUpperCase();
-      const ehConsultaGeral = perfilAtual === 'ADMIN' || perfilAtual === 'PASTOR_GERAL';
-
-      let valorDesejado = normalizarIdCongregacaoEstrito(estadoSistema.congregacaoAtivaId, 'cong-1');
-      if (!ehConsultaGeral && usuarioLogado) {
-        valorDesejado = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
-      }
+      const selUsrCong = document.getElementById('usr-congregacao');
+      const congs = estadoSistema.congregacoes || [];
 
       if (selCong) {
-        const opcoesTodas = ehConsultaGeral ? `<option value="TODAS">TODAS</option>` : '';
-        const opcoesCong = congregacoes
-          .map(c => `<option value="${escaparHTML(String(c.id).trim())}">${escaparHTML(c.nome || c.id)}</option>`)
-          .join('');
-        selCong.innerHTML = opcoesTodas + opcoesCong;
-
-        const existeOpcao = Array.from(selCong.options).some(o => o.value === valorDesejado);
-        selCong.value = existeOpcao ? valorDesejado : (congregacoes[0] ? String(congregacoes[0].id).trim() : 'cong-1');
-        estadoSistema.congregacaoAtivaId = selCong.value;
+        const ehGeral = usuarioLogado && (usuarioLogado.perfil === 'ADMIN' || usuarioLogado.perfil === 'PASTOR_GERAL');
+        const opcoesCong = ehGeral
+          ? `<option value="TODAS">TODAS AS CONGREGAÇÕES</option>` + congs.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('')
+          : congs
+              .filter(c => normalizarIdCongregacaoEstrito(c.id, 'cong-1') === normalizarIdCongregacaoEstrito(usuarioLogado?.congregacaoId, 'cong-1'))
+              .map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('');
+        selCong.innerHTML = opcoesCong;
+        selCong.value = ehGeral
+          ? (estadoSistema.congregacaoAtivaId || 'cong-1')
+          : normalizarIdCongregacaoEstrito(usuarioLogado?.congregacaoId, 'cong-1');
+        selCong.disabled = !ehGeral;
       }
 
       if (selMembrosCong) {
-        const opcoesTodasMem = ehConsultaGeral ? `<option value="TODAS">TODAS</option>` : '';
-        const opcoesCongMem = congregacoes
-          .map(c => `<option value="${escaparHTML(String(c.id).trim())}">${escaparHTML(c.nome || c.id)}</option>`)
-          .join('');
-        selMembrosCong.innerHTML = opcoesTodasMem + opcoesCongMem;
-
-        const alvoMem = selMembrosCong.value && Array.from(selMembrosCong.options).some(o => o.value === selMembrosCong.value)
-          ? selMembrosCong.value
-          : (selCong ? selCong.value : valorDesejado);
-        selMembrosCong.value = alvoMem;
+        selMembrosCong.innerHTML = congs.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('');
+        const congAtual = obterCongregacaoMembrosAtual();
+        if (congs.some(c => String(c.id) === congAtual)) selMembrosCong.value = congAtual;
       }
 
-      ajustarUnidadePorPerfilCadastro();
-
-      if (selMes) {
-        const mesNorm = normalizarMes(estadoSistema.mesSelecionado, null);
-        estadoSistema.mesSelecionado = mesNorm;
-        selMes.value = String(mesNorm);
+      if (selUsrCong) {
+        selUsrCong.innerHTML = congs.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('');
       }
 
-      if (inputAno) {
-        const anoNorm = normalizarAno(estadoSistema.anoSelecionado, null);
-        estadoSistema.anoSelecionado = anoNorm;
-        inputAno.value = String(anoNorm);
-      }
+      const selMes = document.getElementById('select-mes-ativo');
+      const inpAno = document.getElementById('input-ano-ativo');
+      if (selMes) selMes.value = String(estadoSistema.mesSelecionado || 11);
+      if (inpAno) inpAno.value = String(estadoSistema.anoSelecionado || 2026);
     }
 
-    function trocarCongregacaoAtiva(novoId) {
-      const perfilAtual = String((usuarioLogado && usuarioLogado.perfil) || '').trim().toUpperCase();
-      const ehConsultaGeral = perfilAtual === 'ADMIN' || perfilAtual === 'PASTOR_GERAL';
-      const idLimpo = !ehConsultaGeral && usuarioLogado
-        ? normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1')
-        : (String(novoId || '').trim() === 'TODAS' ? 'TODAS' : normalizarIdCongregacaoEstrito(novoId, 'cong-1'));
-
-      estadoSistema.congregacaoAtivaId = idLimpo;
-
-      const selCong = document.getElementById('select-congregacao-ativa');
-      if (selCong && selCong.value !== idLimpo) {
-        selCong.value = idLimpo;
-      }
-
-      const selMembrosCong = document.getElementById('select-membros-congregacao');
-      if (selMembrosCong && Array.from(selMembrosCong.options).some(o => o.value === idLimpo)) {
-        selMembrosCong.value = idLimpo;
-      }
-
+    function trocarCongregacaoAtiva(novaCongId) {
+      estadoSistema.congregacaoAtivaId = novaCongId || 'cong-1';
       salvarEstadoLocal();
-      renderizarTudo();
-    }
-
-    function trocarCongregacaoMembrosAdmin(novoId) {
-      const selMembrosCong = document.getElementById('select-membros-congregacao');
-      const idLimpo = String(novoId || '').trim() === 'TODAS' ? 'TODAS' : normalizarIdCongregacaoEstrito(novoId, 'cong-1');
-      if (selMembrosCong) selMembrosCong.value = idLimpo;
-      renderizarMembros();
-    }
-
-    function ehItemDizimo(item) {
-      const texto = `${item.categoria || ''} ${item.descricao || ''}`
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-      if (texto.includes('supervisao gvc') || texto.includes('dizimo (supervisao')) return false;
-      return texto.includes('dizimo');
+      renderizarBalanceteOficial();
+      renderizarDashboardEvolucao();
+      if (usuarioLogado && (usuarioLogado.perfil === 'PASTOR_GERAL' || usuarioLogado.perfil === 'PASTOR_LOCAL')) {
+        renderizarUsuarios();
+      }
     }
 
     function alterarCompetencia() {
       const selMes = document.getElementById('select-mes-ativo');
-      const inputAno = document.getElementById('input-ano-ativo');
-      if (selMes) estadoSistema.mesSelecionado = normalizarMes(selMes.value);
-      if (inputAno) estadoSistema.anoSelecionado = normalizarAno(inputAno.value);
-      renderizarTudo();
+      const inpAno = document.getElementById('input-ano-ativo');
+      estadoSistema.mesSelecionado = Number(selMes?.value || 11);
+      estadoSistema.anoSelecionado = Number(inpAno?.value || 2026);
+      salvarEstadoLocal();
+      renderizarBalanceteOficial();
+      renderizarDashboardEvolucao();
     }
 
-    function abrirModalLancamento(tipo, itemExistente = null) {
-      if (usuarioLogado && usuarioLogado.perfil === 'ADMIN') {
-        mostrarToast('O perfil Administrador é somente visualização e exportação.', 'erro');
+    function renderizarBalanceteOficial() {
+      const tbody = document.getElementById('tbody-folha-balancete');
+      if (!tbody) return;
+
+      const congId = obterCongregacaoIsoladaAtual();
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mesAnterior = mes === 1 ? 12 : mes - 1;
+      const nomeUnidade = obterNomeCongregacaoPorId(congId);
+
+      const tituloEl = document.getElementById('titulo-unidade-folha');
+      const subtituloEl = document.getElementById('subtitulo-competencia-folha');
+      if (tituloEl) tituloEl.textContent = nomeUnidade;
+      if (subtituloEl) subtituloEl.textContent = `Balancete (${MESES_NOMES[mes]} / ${ano})`;
+
+      const lancsCompetencia = (estadoSistema.lancamentos || []).filter(l => {
+        const mesmoPeriodo = Number(l.mes) === mes && Number(l.ano) === ano;
+        if (!mesmoPeriodo) return false;
+        if (congId === 'TODAS') return true;
+        return normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId;
+      });
+
+      const saldoAnterior = congId === 'TODAS'
+        ? (estadoSistema.congregacoes || []).reduce((acc, c) => acc + obterSaldoAnteriorCompetencia(c.id, ano, mes), 0)
+        : obterSaldoAnteriorCompetencia(congId, ano, mes);
+
+      const entradas = lancsCompetencia.filter(l => normalizarTipoLancamento(l.tipo) === 'ENTRADA');
+      const saidas = lancsCompetencia.filter(l => normalizarTipoLancamento(l.tipo) === 'SAIDA');
+
+      let totalDizimos = 0;
+      const itensDizimos = [];
+      const outrasEntradas = [];
+
+      for (const e of entradas) {
+        if (ehItemDizimo(e)) {
+          totalDizimos = Number((totalDizimos + normalizarValorPositivo(e.valor)).toFixed(2));
+          itensDizimos.push(e);
+        } else {
+          outrasEntradas.push(e);
+        }
+      }
+
+      const linhasHTML = [];
+      let saldoCorrente = Number(saldoAnterior.toFixed(2));
+      let totalEntradasMes = 0;
+      let totalSaidasMes = 0;
+
+      linhasHTML.push(`
+        <tr class="bg-slate-100">
+          <td colspan="4" class="py-2 px-3 text-center font-extrabold text-slate-900">Histórico de Entradas</td>
+        </tr>
+        <tr>
+          <td class="py-2 px-3 font-medium text-slate-900">Saldo Anterior (${MESES_NOMES[mesAnterior]})</td>
+          <td class="py-2 px-3 text-right font-bold ${saldoAnterior < 0 ? 'text-rose-700' : 'text-slate-900'}">${formatarMoeda(saldoAnterior)}</td>
+          <td class="py-2 px-3"></td>
+          <td class="py-2 px-3 text-right font-semibold ${saldoCorrente < 0 ? 'text-rose-700' : 'text-slate-900'}">${formatarMoeda(saldoCorrente)}</td>
+        </tr>
+      `);
+
+      const podeEditar = !usuarioLogado || (usuarioLogado.perfil !== 'PASTOR_GERAL' && usuarioLogado.perfil !== 'PASTOR_LOCAL');
+
+      if (totalDizimos > 0 || itensDizimos.length > 0) {
+        totalEntradasMes = Number((totalEntradasMes + totalDizimos).toFixed(2));
+        saldoCorrente = Number((saldoCorrente + totalDizimos).toFixed(2));
+        linhasHTML.push(`
+          <tr>
+            <td class="py-2 px-3 text-slate-900">
+              <span class="font-semibold">Dízimos</span>
+              <span class="text-[11px] text-slate-500 ml-1">(${itensDizimos.length} registro(s))</span>
+            </td>
+            <td class="py-2 px-3 text-right font-bold text-slate-900">${formatarMoeda(totalDizimos)}</td>
+            <td class="py-2 px-3"></td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-900">${formatarMoeda(saldoCorrente)}</td>
+          </tr>
+        `);
+      }
+
+      for (const ent of outrasEntradas) {
+        const val = normalizarValorPositivo(ent.valor);
+        totalEntradasMes = Number((totalEntradasMes + val).toFixed(2));
+        saldoCorrente = Number((saldoCorrente + val).toFixed(2));
+        const rotulo = ent.descricao ? `${ent.categoria} — ${ent.descricao}` : ent.categoria;
+        linhasHTML.push(`
+          <tr class="group">
+            <td class="py-2 px-3 text-slate-900 flex items-center justify-between gap-2">
+              <span>${escaparHTML(rotulo)}</span>
+              ${podeEditar ? `
+                <span class="no-print opacity-0 group-hover:opacity-100 transition inline-flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onclick="editarLancamento('${escaparHTML(ent.id)}')" class="text-indigo-700 hover:underline font-bold">Editar</button>
+                  <button type="button" onclick="excluirLancamento('${escaparHTML(ent.id)}')" class="text-rose-600 hover:underline font-bold">Excluir</button>
+                </span>
+              ` : ''}
+            </td>
+            <td class="py-2 px-3 text-right font-bold text-slate-900">${formatarMoeda(val)}</td>
+            <td class="py-2 px-3"></td>
+            <td class="py-2 px-3 text-right font-semibold text-slate-900">${formatarMoeda(saldoCorrente)}</td>
+          </tr>
+        `);
+      }
+
+      const totalComSaldoAnterior = Number((saldoAnterior + totalEntradasMes).toFixed(2));
+
+      linhasHTML.push(`
+        <tr class="bg-slate-50 font-extrabold">
+          <td class="py-2 px-3 uppercase text-slate-950">TOTAL (SALDO ANTERIOR + ENTRADAS)</td>
+          <td class="py-2 px-3 text-right text-slate-950">${formatarMoeda(totalComSaldoAnterior)}</td>
+          <td class="py-2 px-3"></td>
+          <td class="py-2 px-3 text-right text-slate-950">${formatarMoeda(saldoCorrente)}</td>
+        </tr>
+        <tr class="bg-slate-100">
+          <td colspan="4" class="py-2 px-3 text-center font-extrabold text-slate-900">Histórico de Saídas</td>
+        </tr>
+      `);
+
+      if (saidas.length === 0) {
+        linhasHTML.push(`
+          <tr>
+            <td colspan="4" class="py-2.5 px-3 text-center text-slate-400 italic">Nenhuma saída registrada nesta competência.</td>
+          </tr>
+        `);
+      } else {
+        for (const sai of saidas) {
+          const val = normalizarValorPositivo(sai.valor);
+          totalSaidasMes = Number((totalSaidasMes + val).toFixed(2));
+          saldoCorrente = Number((saldoCorrente - val).toFixed(2));
+          const rotulo = sai.descricao ? `${sai.categoria} — ${sai.descricao}` : sai.categoria;
+          linhasHTML.push(`
+            <tr class="group">
+              <td class="py-2 px-3 text-slate-900 flex items-center justify-between gap-2">
+                <span>${escaparHTML(rotulo)}</span>
+                ${podeEditar ? `
+                  <span class="no-print opacity-0 group-hover:opacity-100 transition inline-flex items-center gap-1.5 text-[11px]">
+                    <button type="button" onclick="editarLancamento('${escaparHTML(sai.id)}')" class="text-indigo-700 hover:underline font-bold">Editar</button>
+                    <button type="button" onclick="excluirLancamento('${escaparHTML(sai.id)}')" class="text-rose-600 hover:underline font-bold">Excluir</button>
+                  </span>
+                ` : ''}
+              </td>
+              <td class="py-2 px-3"></td>
+              <td class="py-2 px-3 text-right font-bold text-rose-800">${formatarMoeda(val)}</td>
+              <td class="py-2 px-3 text-right font-semibold ${saldoCorrente < 0 ? 'text-rose-700' : 'text-slate-900'}">${formatarMoeda(saldoCorrente)}</td>
+            </tr>
+          `);
+        }
+      }
+
+      linhasHTML.push(`
+        <tr class="bg-slate-50 font-extrabold">
+          <td class="py-2.5 px-3 uppercase text-slate-950">TOTAL GERAL / SALDO A TRANSPORTAR</td>
+          <td class="py-2.5 px-3 text-right text-slate-950">${formatarMoeda(totalComSaldoAnterior)}</td>
+          <td class="py-2.5 px-3 text-right text-rose-900">${formatarMoeda(totalSaidasMes)}</td>
+          <td class="py-2.5 px-3 text-right ${saldoCorrente < 0 ? 'text-rose-700' : 'text-emerald-900'}">${formatarMoeda(saldoCorrente)}</td>
+        </tr>
+      `);
+
+      tbody.innerHTML = linhasHTML.join('');
+    }
+
+    function calcularSaldoApuradoAtual() {
+      const congId = obterCongregacaoIsoladaAtual();
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const saldoAnterior = congId === 'TODAS'
+        ? (estadoSistema.congregacoes || []).reduce((acc, c) => acc + obterSaldoAnteriorCompetencia(c.id, ano, mes), 0)
+        : obterSaldoAnteriorCompetencia(congId, ano, mes);
+
+      const lancs = (estadoSistema.lancamentos || []).filter(l => {
+        if (Number(l.mes) !== mes || Number(l.ano) !== ano) return false;
+        if (congId === 'TODAS') return true;
+        return normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId;
+      });
+
+      const entradas = lancs.filter(l => normalizarTipoLancamento(l.tipo) === 'ENTRADA')
+        .reduce((acc, l) => acc + normalizarValorPositivo(l.valor), 0);
+      const saidas = lancs.filter(l => normalizarTipoLancamento(l.tipo) === 'SAIDA')
+        .reduce((acc, l) => acc + normalizarValorPositivo(l.valor), 0);
+
+      return Number((saldoAnterior + entradas - saidas).toFixed(2));
+    }
+
+    function abrirModalLancamento(tipo = 'ENTRADA') {
+      if (obterCongregacaoIsoladaAtual() === 'TODAS') {
+        mostrarToast('Selecione uma congregação específica antes de lançar.', 'erro');
         return;
       }
-      const tipoNorm = normalizarTipoLancamento(tipo);
-      document.getElementById('lanc-id').value = itemExistente ? itemExistente.id : '';
-      document.getElementById('lanc-tipo').value = tipoNorm;
-      document.getElementById('titulo-modal-lancamento').textContent = itemExistente
-        ? (tipoNorm === 'ENTRADA' ? 'Editar Entrada' : 'Editar Saída')
-        : (tipoNorm === 'ENTRADA' ? 'Nova Entrada' : 'Nova Saída');
-      document.getElementById('lanc-categoria').value = itemExistente ? (itemExistente.categoria || '') : '';
-      document.getElementById('lanc-valor').value = itemExistente ? normalizarValorPositivo(itemExistente.valor) : '';
-      document.getElementById('lanc-data').value = itemExistente && itemExistente.data
-        ? String(itemExistente.data).slice(0, 10)
-        : `${estadoSistema.anoSelecionado || 2026}-${String(estadoSistema.mesSelecionado || 11).padStart(2, '0')}-01`;
-      document.getElementById('lanc-descricao').value = itemExistente ? (itemExistente.descricao || '') : '';
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      document.getElementById('lanc-id').value = '';
+      document.getElementById('lanc-tipo').value = tipo;
+      document.getElementById('lanc-categoria').value = '';
+      document.getElementById('lanc-valor').value = '';
+      document.getElementById('lanc-descricao').value = '';
+      document.getElementById('lanc-data').value = `${ano}-${String(mes).padStart(2, '0')}-01`;
+      document.getElementById('titulo-modal-lancamento').textContent = tipo === 'SAIDA' ? 'Nova Saída' : 'Nova Entrada';
       document.getElementById('modal-lancamento').classList.remove('hidden');
     }
 
@@ -1576,85 +1858,85 @@
       document.getElementById('modal-lancamento').classList.add('hidden');
     }
 
-    function editarLancamento(id) {
-      const item = (estadoSistema.lancamentos || []).find(l => l.id === id);
+    function editarLancamento(idLanc) {
+      const item = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(idLanc));
       if (!item) return;
-      abrirModalLancamento(item.tipo, item);
-    }
-
-    async function excluirLancamento(id) {
-      if (usuarioLogado && String(usuarioLogado.perfil || '').trim().toUpperCase() === 'PASTOR_LOCAL') {
-        mostrarToast('A opção Excluir é exclusiva do Administrador.', 'erro');
-        return;
-      }
-      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => l.id !== id);
-      renderizarTudo();
-      mostrarToast('Item removido da competência.', 'sucesso');
-
-      const cfg = obterConfigSupabase();
-      try {
-        await fetch(`${cfg.url}/rest/v1/gvc_lancamentos?id=eq.${encodeURIComponent(id)}`, {
-          method: 'DELETE',
-          headers: criarHeadersSupabase(cfg.key)
-        });
-      } catch (e) {}
-      await persistirNoSupabase();
+      document.getElementById('lanc-id').value = item.id;
+      document.getElementById('lanc-tipo').value = item.tipo;
+      document.getElementById('lanc-categoria').value = item.categoria;
+      document.getElementById('lanc-valor').value = Number(item.valor).toFixed(2);
+      document.getElementById('lanc-descricao').value = item.descricao || '';
+      document.getElementById('lanc-data').value = item.data || '';
+      document.getElementById('titulo-modal-lancamento').textContent = item.tipo === 'SAIDA' ? 'Editar Saída' : 'Editar Entrada';
+      document.getElementById('modal-lancamento').classList.remove('hidden');
     }
 
     async function salvarLancamentoModal(event) {
       event.preventDefault();
+      const congId = obterCongregacaoIsoladaAtual();
+      if (congId === 'TODAS') {
+        mostrarToast('Selecione uma unidade específica.', 'erro');
+        return;
+      }
       const idExistente = document.getElementById('lanc-id').value.trim();
       const tipo = normalizarTipoLancamento(document.getElementById('lanc-tipo').value);
-      let categoria = document.getElementById('lanc-categoria').value.trim();
+      const categoria = document.getElementById('lanc-categoria').value.trim();
       const valor = normalizarValorPositivo(document.getElementById('lanc-valor').value);
-      const data = document.getElementById('lanc-data').value;
       const descricao = document.getElementById('lanc-descricao').value.trim();
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const data = document.getElementById('lanc-data').value || `${ano}-${String(mes).padStart(2, '0')}-01`;
 
-      if (tipo === 'ENTRADA' && ehItemDizimo({ categoria, descricao })) {
-        categoria = 'Dízimos';
-      }
-
-      const congId = obterCongregacaoIsoladaAtual();
-      const mes = Number(estadoSistema.mesSelecionado) || 11;
-      const ano = Number(estadoSistema.anoSelecionado) || 2026;
-
-      const novoItem = {
+      const registro = {
         id: idExistente || `lanc-${congId}-${ano}-${mes}-${Date.now()}`,
         congregacaoId: congId,
         mes,
         ano,
-        data: data || `${ano}-${String(mes).padStart(2, '0')}-01`,
+        data,
         tipo,
         categoria,
         descricao,
+        membro_nome: '',
         valor
       };
 
-      const assinaturaNova = gerarAssinaturaUnicaLancamento(novoItem);
-      const duplicado = (estadoSistema.lancamentos || []).some(
-        l => l.id !== idExistente && gerarAssinaturaUnicaLancamento(l) === assinaturaNova
-      );
-      if (duplicado) {
-        mostrarToast('Este lançamento já existe nesta competência (duplicidade bloqueada).', 'erro');
-        return;
-      }
-
       if (idExistente) {
-        estadoSistema.lancamentos = estadoSistema.lancamentos.map(l => l.id === idExistente ? novoItem : l);
+        estadoSistema.lancamentos = (estadoSistema.lancamentos || []).map(l => String(l.id) === idExistente ? registro : l);
       } else {
-        estadoSistema.lancamentos.push(novoItem);
+        estadoSistema.lancamentos.push(registro);
       }
 
+      estadoSistema.lancamentos = deduplicarLancamentos(estadoSistema.lancamentos);
       fecharModalLancamento();
-      renderizarTudo();
-      mostrarToast('Lançamento salvo com sucesso!', 'sucesso');
-      await persistirNoSupabase(novoItem);
+      await persistirNoSupabase(registro);
+      renderizarBalanceteOficial();
+      renderizarDashboardEvolucao();
+      mostrarToast('Lançamento salvo com sucesso!');
+    }
+
+    async function excluirLancamento(idLanc) {
+      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => String(l.id) !== String(idLanc));
+      await excluirLancamentoSupabase(idLanc);
+      await persistirNoSupabase();
+      renderizarBalanceteOficial();
+      renderizarDashboardEvolucao();
+      mostrarToast('Lançamento excluído.');
     }
 
     function abrirModalSaldoAnterior() {
       const congId = obterCongregacaoIsoladaAtual();
-      const saldoAtual = obterSaldoAnteriorCompetencia(congId, estadoSistema.anoSelecionado, estadoSistema.mesSelecionado);
-      document.getElementById('input-saldo-anterior').value = saldoAtual.toFixed(2);
+      if (congId === 'TODAS') {
+        mostrarToast('Selecione uma congregação específica.', 'erro');
+        return;
+      }
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const atual = obterSaldoAnteriorCompetencia(congId, ano, mes);
+      const inp = document.getElementById('input-saldo-anterior');
+      if (inp) {
+        inp.removeAttribute('min');
+        inp.value = atual.toFixed(2);
+      }
       document.getElementById('modal-saldo-anterior').classList.remove('hidden');
     }
 
@@ -1665,369 +1947,149 @@
     async function salvarSaldoAnterior(event) {
       event.preventDefault();
       const congId = obterCongregacaoIsoladaAtual();
-      const chave = obterChaveCompetencia(congId, estadoSistema.anoSelecionado, estadoSistema.mesSelecionado);
+      if (congId === 'TODAS') return;
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
       const valor = normalizarSaldoComSinal(document.getElementById('input-saldo-anterior').value);
-      estadoSistema.saldosAnterioresPorCompetencia[chave] = valor;
+
+      for (const ch of obterChavesCompetenciaCompativeis(congId, ano, mes)) {
+        estadoSistema.saldosAnterioresPorCompetencia[ch] = valor;
+      }
+
       fecharModalSaldoAnterior();
-      renderizarTudo();
-      mostrarToast('Saldo anterior atualizado!', 'sucesso');
       await persistirNoSupabase();
+      renderizarBalanceteOficial();
+      mostrarToast('Saldo anterior atualizado!');
     }
 
     async function alternarSupervisaoGVC() {
       const congId = obterCongregacaoIsoladaAtual();
-      const mes = Number(estadoSistema.mesSelecionado) || 11;
-      const ano = Number(estadoSistema.anoSelecionado) || 2026;
+      if (congId === 'TODAS') {
+        mostrarToast('Selecione uma congregação específica.', 'erro');
+        return;
+      }
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
 
-      const existente = (estadoSistema.lancamentos || []).find(
+      const jaExiste = (estadoSistema.lancamentos || []).find(
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-          Number(l.mes) === mes && Number(l.ano) === ano && ehItemSupervisaoGVC(l)
+             Number(l.mes) === mes && Number(l.ano) === ano &&
+             normalizarTipoLancamento(l.tipo) === 'SAIDA' && ehItemSupervisaoGVC(l)
       );
 
-      if (existente) {
-        await excluirLancamento(existente.id);
-        mostrarToast('Dízimo (Supervisão GVC) removido da competência.');
+      if (jaExiste) {
+        await excluirLancamento(jaExiste.id);
         return;
       }
 
-      const saldoAnt = obterSaldoAnteriorCompetencia(congId, ano, mes);
       const entradasMes = (estadoSistema.lancamentos || [])
         .filter(l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-          Number(l.mes) === mes && Number(l.ano) === ano && l.tipo === 'ENTRADA')
-        .reduce((acc, item) => acc + normalizarValorPositivo(item.valor), 0);
+                     Number(l.mes) === mes && Number(l.ano) === ano &&
+                     normalizarTipoLancamento(l.tipo) === 'ENTRADA')
+        .reduce((acc, l) => acc + normalizarValorPositivo(l.valor), 0);
 
-      const baseCalculo = saldoAnt + entradasMes;
-      const dezPorCento = Number((baseCalculo * 0.10).toFixed(2));
-
+      const valor10 = Number((entradasMes * 0.1).toFixed(2));
       const itemSup = {
-        id: `sup-${congId}-${ano}-${mes}`,
+        id: `lanc-sup-${congId}-${ano}-${mes}`,
         congregacaoId: congId,
         mes,
         ano,
         data: `${ano}-${String(mes).padStart(2, '0')}-28`,
         tipo: 'SAIDA',
-        categoria: 'Dízimo (Supervisão GVC)',
-        descricao: '',
-        valor: dezPorCento
+        categoria: '10% Supervisão GVC',
+        descricao: 'Repasse administrativo',
+        membro_nome: '',
+        valor: valor10
       };
-
       estadoSistema.lancamentos.push(itemSup);
-      renderizarTudo();
-      mostrarToast(`10% Supervisão GVC calculado: R$ ${formatarMoeda(dezPorCento)}`, 'sucesso');
+      estadoSistema.lancamentos = deduplicarLancamentos(estadoSistema.lancamentos);
       await persistirNoSupabase(itemSup);
+      renderizarBalanceteOficial();
+      mostrarToast(`10% Supervisão GVC calculado: R$ ${formatarMoeda(valor10)}`);
     }
 
     async function transportarSaldoProximoMes() {
       const congId = obterCongregacaoIsoladaAtual();
       if (congId === 'TODAS') {
-        mostrarToast('Selecione uma unidade específica para transportar o saldo do próximo mês.', 'erro');
+        mostrarToast('Selecione uma congregação específica para transportar o saldo.', 'erro');
         return;
       }
-      const mes = Number(estadoSistema.mesSelecionado) || 11;
-      const ano = Number(estadoSistema.anoSelecionado) || 2026;
 
-      const saldoAnt = obterSaldoAnteriorCompetencia(congId, ano, mes);
-      const itens = deduplicarLancamentos(estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId && Number(l.mes) === mes && Number(l.ano) === ano
-      );
-      const entradas = itens.filter(l => l.tipo === 'ENTRADA').reduce((s, i) => s + normalizarValorPositivo(i.valor), 0);
-      const saidas = itens.filter(l => l.tipo === 'SAIDA').reduce((s, i) => s + normalizarValorPositivo(i.valor), 0);
-      const saldoFinal = Number((saldoAnt + entradas - saidas).toFixed(2));
+      const mesAtual = Number(estadoSistema.mesSelecionado || 11);
+      const anoAtual = Number(estadoSistema.anoSelecionado || 2026);
+      const saldoFinal = calcularSaldoApuradoAtual();
 
-      const proxMes = mes === 12 ? 1 : mes + 1;
-      const proxAno = mes === 12 ? ano + 1 : ano;
+      const proxMes = mesAtual === 12 ? 1 : mesAtual + 1;
+      const proxAno = mesAtual === 12 ? anoAtual + 1 : anoAtual;
 
-      if (!estadoSistema.saldosAnterioresPorCompetencia || typeof estadoSistema.saldosAnterioresPorCompetencia !== 'object') {
+      if (!estadoSistema.saldosAnterioresPorCompetencia) {
         estadoSistema.saldosAnterioresPorCompetencia = {};
       }
-
-      estadoSistema.saldosAnterioresPorCompetencia[obterChaveCompetencia(congId, proxAno, proxMes)] = saldoFinal;
-      estadoSistema.saldosAnterioresPorCompetencia[`${congId}|${proxAno}-${String(proxMes).padStart(2, '0')}`] = saldoFinal;
-      if (congId === 'cong-1') {
-        estadoSistema.saldosAnterioresPorCompetencia[`${proxAno}-${proxMes}`] = saldoFinal;
-        estadoSistema.saldosAnterioresPorCompetencia[`${proxAno}-${String(proxMes).padStart(2, '0')}`] = saldoFinal;
+      for (const ch of obterChavesCompetenciaCompativeis(congId, proxAno, proxMes)) {
+        estadoSistema.saldosAnterioresPorCompetencia[ch] = saldoFinal;
       }
 
       estadoSistema.mesSelecionado = proxMes;
       estadoSistema.anoSelecionado = proxAno;
-      preencherSeletoresUnidadeECompetencia();
-      renderizarTudo();
+      const selMes = document.getElementById('select-mes-ativo');
+      const inpAno = document.getElementById('input-ano-ativo');
+      if (selMes) selMes.value = String(proxMes);
+      if (inpAno) inpAno.value = String(proxAno);
 
-      mostrarToast(`Saldo R$ ${formatarMoeda(saldoFinal)} transportado para ${MESES_NOMES[proxMes]}/${proxAno}!`, 'sucesso');
       await persistirNoSupabase();
+      renderizarBalanceteOficial();
+      mostrarToast(`Saldo de R$ ${formatarMoeda(saldoFinal)} transportado para ${MESES_NOMES[proxMes]}/${proxAno}!`);
     }
 
-    function renderizarBalanceteOficial() {
-      const tbody = document.getElementById('tbody-folha-balancete');
-      if (!tbody) return;
-
+    function exportarExcelCSV() {
       const congId = obterCongregacaoIsoladaAtual();
-      const ehTodas = congId === 'TODAS';
       const nomeUnidade = obterNomeCongregacaoPorId(congId);
-      const mes = Number(estadoSistema.mesSelecionado) || 11;
-      const ano = Number(estadoSistema.anoSelecionado) || 2026;
-
-      const tituloUnidade = document.getElementById('titulo-unidade-folha');
-      const subtituloComp = document.getElementById('subtitulo-competencia-folha');
-      if (tituloUnidade) tituloUnidade.textContent = nomeUnidade.toUpperCase();
-      if (subtituloComp) subtituloComp.textContent = `Balancete (${MESES_NOMES[mes]} / ${ano})`;
-
-      const idsAlvo = ehTodas
-        ? (estadoSistema.congregacoes || []).map(c => normalizarIdCongregacaoEstrito(c.id, 'cong-1'))
-        : [congId];
-
-      const saldoAnterior = ehTodas
-        ? idsAlvo.reduce((acc, idUnidade) => Number((acc + obterSaldoAnteriorCompetencia(idUnidade, ano, mes)).toFixed(2)), 0)
-        : obterSaldoAnteriorCompetencia(congId, ano, mes);
-      const mesAnteriorNome = mes === 1 ? 'DEZEMBRO' : MESES_NOMES[mes - 1];
-
-      const itensCompetencia = deduplicarLancamentos(estadoSistema.lancamentos || []).filter(
-        l => (ehTodas ? true : normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId) &&
-          Number(l.mes) === mes && Number(l.ano) === ano
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const linhas = [
+        ['Unidade', nomeUnidade],
+        ['Competencia', `${MESES_NOMES[mes]}/${ano}`],
+        [],
+        ['Tipo', 'Categoria', 'Descricao', 'Valor (R$)']
+      ];
+      const lancs = (estadoSistema.lancamentos || []).filter(l =>
+        Number(l.mes) === mes && Number(l.ano) === ano &&
+        (congId === 'TODAS' || normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId)
       );
-
-      const entradasBrutas = itensCompetencia.filter(l => l.tipo === 'ENTRADA');
-      const saidas = itensCompetencia.filter(l => l.tipo === 'SAIDA');
-
-      const entradasAgrupadas = [];
-      let totalDizimosMes = 0;
-      let dizimosLista = [];
-
-      for (const ent of entradasBrutas) {
-        if (ehItemDizimo(ent)) {
-          totalDizimosMes = Number((totalDizimosMes + normalizarValorPositivo(ent.valor)).toFixed(2));
-          dizimosLista.push(ent);
-        } else {
-          entradasAgrupadas.push(ent);
-        }
+      for (const l of lancs) {
+        linhas.push([l.tipo, l.categoria, l.descricao || '', formatarMoeda(l.valor)]);
       }
-
-      if (dizimosLista.length > 0) {
-        entradasAgrupadas.push({
-          id: dizimosLista[0].id,
-          categoria: 'Dízimos',
-          descricao: '',
-          valor: totalDizimosMes,
-          ehGrupoDizimos: true,
-          itensOriginais: dizimosLista
-        });
-      }
-
-      let saldoCorrente = Number(saldoAnterior.toFixed(2));
-      let totalEntradasMes = 0;
-      let totalSaidasMes = 0;
-
-      const podeEditar = Boolean(usuarioLogado) && usuarioLogado.perfil !== 'ADMIN' && !ehTodas;
-
-      let html = `
-        <tr>
-          <th class="py-2 px-3 text-center font-extrabold bg-slate-50">Histórico de Entradas</th>
-          <td class="border-b-0"></td>
-          <td class="border-b-0"></td>
-          <td class="border-b-0"></td>
-        </tr>
-        <tr>
-          <td class="py-1.5 px-3 text-slate-800">Saldo Anterior (${escaparHTML(mesAnteriorNome)})</td>
-          <td class="py-1.5 px-3 text-right font-bold">${formatarMoeda(saldoAnterior)}</td>
-          <td class="py-1.5 px-3"></td>
-          <td class="py-1.5 px-3 text-right">${formatarMoeda(saldoCorrente)}</td>
-        </tr>
-      `;
-
-      for (const item of entradasAgrupadas) {
-        const val = normalizarValorPositivo(item.valor);
-        saldoCorrente = Number((saldoCorrente + val).toFixed(2));
-        totalEntradasMes = Number((totalEntradasMes + val).toFixed(2));
-
-        const tituloExibido = ehItemDizimo(item) ? 'Dízimos' : escaparHTML(item.categoria);
-        const sufixoUnidade = ehTodas && item.congregacaoId
-          ? ` <span class="text-slate-400 text-[11px]">(${escaparHTML(obterNomeCongregacaoPorId(item.congregacaoId))})</span>`
-          : '';
-        const descExibida = !ehItemDizimo(item) && item.descricao
-          ? ` <span class="text-slate-400 text-xs">— ${escaparHTML(item.descricao)}</span>`
-          : '';
-        const ehPastorLocal = usuarioLogado && String(usuarioLogado.perfil || '').trim().toUpperCase() === 'PASTOR_LOCAL';
-
-        html += `
-          <tr class="group hover:bg-slate-50">
-            <td class="py-1.5 px-3 flex items-center justify-between gap-2">
-              <span>${tituloExibido}${descExibida}${sufixoUnidade}</span>
-              ${podeEditar ? `
-                <span class="no-print opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-2 text-[11px] font-semibold">
-                  <button type="button" onclick="editarLancamento('${escaparHTML(item.id)}')" class="text-blue-600 hover:underline">Editar</button>
-                  ${ehPastorLocal ? '' : `<button type="button" onclick="excluirLancamento('${escaparHTML(item.id)}')" class="text-rose-600 hover:underline">Excluir</button>`}
-                </span>
-              ` : ''}
-            </td>
-            <td class="py-1.5 px-3 text-right">${formatarMoeda(val)}</td>
-            <td class="py-1.5 px-3"></td>
-            <td class="py-1.5 px-3 text-right">${formatarMoeda(saldoCorrente)}</td>
-          </tr>
-        `;
-      }
-
-      html += `
-        <tr class="no-print">
-          <td class="py-2 px-3">
-            ${podeEditar ? `<button type="button" onclick="abrirModalLancamento('ENTRADA')" class="text-xs font-bold text-emerald-700 hover:underline">+ Inserir item de entrada nesta competência</button>` : ''}
-          </td>
-          <td></td>
-          <td></td>
-          <td></td>
-        </tr>
-        <tr>
-          <th class="py-2 px-3 text-center font-extrabold bg-slate-50">Histórico de Saídas</th>
-          <td></td>
-          <td></td>
-          <td class="py-1.5 px-3 text-right text-slate-500 font-semibold">${formatarMoeda(saldoCorrente)}</td>
-        </tr>
-      `;
-
-      for (const item of saidas) {
-        const val = normalizarValorPositivo(item.valor);
-        saldoCorrente = Number((saldoCorrente - val).toFixed(2));
-        totalSaidasMes = Number((totalSaidasMes + val).toFixed(2));
-        const ehSup = ehItemSupervisaoGVC(item);
-        const ehPastorLocalSaida = usuarioLogado && String(usuarioLogado.perfil || '').trim().toUpperCase() === 'PASTOR_LOCAL';
-        const sufixoUnidade = ehTodas && item.congregacaoId
-          ? ` <span class="text-slate-400 text-[11px]">(${escaparHTML(obterNomeCongregacaoPorId(item.congregacaoId))})</span>`
-          : '';
-        html += `
-          <tr class="group hover:bg-slate-50">
-            <td class="py-1.5 px-3 flex items-center justify-between gap-2">
-              <span>${escaparHTML(item.categoria)}${item.descricao ? ` <span class="text-slate-400 text-xs">— ${escaparHTML(item.descricao)}</span>` : ''}${sufixoUnidade}</span>
-              ${podeEditar ? `
-                <span class="no-print opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-2 text-[11px] font-semibold">
-                  <button type="button" onclick="editarLancamento('${escaparHTML(item.id)}')" class="text-blue-600 hover:underline">Editar</button>
-                  ${ehPastorLocalSaida ? '' : `<button type="button" onclick="excluirLancamento('${escaparHTML(item.id)}')" class="text-rose-600 hover:underline">Excluir</button>`}
-                </span>
-              ` : ''}
-            </td>
-            <td class="py-1.5 px-3"></td>
-            <td class="py-1.5 px-3 text-right ${ehSup ? 'text-slate-900 font-semibold' : 'text-rose-600'}">${val > 0 ? formatarMoeda(val) : ''}</td>
-            <td class="py-1.5 px-3 text-right">${formatarMoeda(saldoCorrente)}</td>
-          </tr>
-        `;
-      }
-
-      const totalDisponivelEntradas = Number((saldoAnterior + totalEntradasMes).toFixed(2));
-      const saldoLiquidoMes = Number((totalEntradasMes - totalSaidasMes).toFixed(2));
-      const saldoATransportar = Number((totalDisponivelEntradas - totalSaidasMes).toFixed(2));
-
-      html += `
-        <tr class="no-print">
-          <td class="py-2 px-3">
-            ${podeEditar ? `<button type="button" onclick="abrirModalLancamento('SAIDA')" class="text-xs font-bold text-rose-700 hover:underline">+ Inserir item de saída nesta competência</button>` : ''}
-          </td>
-          <td></td>
-          <td></td>
-          <td></td>
-        </tr>
-        <tr class="font-extrabold bg-slate-50">
-          <td class="py-2 px-3 text-center uppercase">SALDO MÊS (ENTRADAS - SAÍDAS)</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right">${formatarMoeda(saldoLiquidoMes)}</td>
-        </tr>
-        <tr class="font-extrabold">
-          <td class="py-2 px-3 text-center uppercase">TOTAL (SALDO ANTERIOR + ENTRADAS)</td>
-          <td class="py-2 px-3 text-right text-blue-800">${formatarMoeda(totalDisponivelEntradas)}</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right">${formatarMoeda(totalDisponivelEntradas)}</td>
-        </tr>
-        <tr class="font-extrabold">
-          <td class="py-2 px-3 text-center uppercase">TOTAL (SAÍDAS)</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right text-rose-600">${formatarMoeda(totalSaidasMes)}</td>
-          <td class="py-2 px-3 text-right text-rose-600">${formatarMoeda(totalSaidasMes)}</td>
-        </tr>
-        <tr class="font-extrabold bg-slate-50">
-          <td class="py-2.5 px-3 text-center uppercase">SALDO A TRANSPORTAR</td>
-          <td class="py-2.5 px-3"></td>
-          <td class="py-2.5 px-3"></td>
-          <td class="py-2.5 px-3 text-right text-base">${formatarMoeda(saldoATransportar)}</td>
-        </tr>
-      `;
-
-      tbody.innerHTML = html;
+      const csv = '\uFEFF' + linhas.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Balancete_${nomeUnidade.replace(/[^a-zA-Z0-9]/g, '_')}_${MESES_NOMES[mes]}_${ano}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
-    function renderizarMembros() {
-      const tbody = document.getElementById('tbody-membros');
-      if (!tbody) return;
-      const perfilAtual = String((usuarioLogado && usuarioLogado.perfil) || '').trim().toUpperCase();
-      const ehConsultaGeral = perfilAtual === 'ADMIN' || perfilAtual === 'PASTOR_GERAL';
-      const ehPastorGeral = perfilAtual === 'PASTOR_GERAL';
-      const ehPastorLocal = perfilAtual === 'PASTOR_LOCAL';
-      const rawCong = ehConsultaGeral
-        ? ((document.getElementById('select-membros-congregacao') && document.getElementById('select-membros-congregacao').value)
-            || obterCongregacaoIsoladaAtual())
-        : obterCongregacaoIsoladaAtual();
-      const ehTodas = String(rawCong || '').trim() === 'TODAS';
-      const congId = ehTodas ? 'TODAS' : normalizarIdCongregacaoEstrito(rawCong, 'cong-1');
-      const lista = (estadoSistema.membros || []).filter(
-        m => ehTodas ? true : normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') === congId
-      );
-      tbody.innerHTML = lista.length === 0
-        ? `<tr><td colspan="3" class="py-4 px-3 text-center text-slate-400">Nenhum membro cadastrado nesta unidade.</td></tr>`
-        : lista.map(m => `
-            <tr>
-              <td class="py-2.5 px-3 font-semibold">${escaparHTML(m.nome)}${ehTodas ? ` <span class="text-slate-400 text-[11px] font-normal">(${escaparHTML(obterNomeCongregacaoPorId(m.congregacaoId))})</span>` : ''}</td>
-              <td class="py-2.5 px-3 text-slate-600">${escaparHTML(m.telefone || '—')}</td>
-              <td class="py-2.5 px-3 text-right">
-                ${ehPastorGeral || ehPastorLocal || ehTodas ? '<span class="text-slate-400">Somente leitura</span>' : `<button type="button" onclick="excluirMembro('${escaparHTML(m.id)}')" class="text-rose-600 font-bold hover:underline">Excluir</button>`}
-              </td>
-            </tr>
-          `).join('');
-    }
-
-    async function salvarMembro(event) {
-      event.preventDefault();
-      const nome = document.getElementById('membro-nome').value.trim();
-      const telefone = document.getElementById('membro-telefone').value.trim();
-      const congId = obterCongregacaoIsoladaAtual();
-      estadoSistema.membros.push({
-        id: `mem-${Date.now()}`,
-        congregacaoId: congId,
-        nome,
-        telefone,
-        ativo: true
-      });
-      document.getElementById('membro-nome').value = '';
-      document.getElementById('membro-telefone').value = '';
-      renderizarMembros();
-      mostrarToast('Membro cadastrado!', 'sucesso');
-      await persistirNoSupabase();
-    }
-
-    async function excluirMembro(id) {
-      if (usuarioLogado && String(usuarioLogado.perfil || '').trim().toUpperCase() === 'PASTOR_LOCAL') {
-        mostrarToast('A opção Excluir é exclusiva do Administrador.', 'erro');
-        return;
-      }
-      estadoSistema.membros = (estadoSistema.membros || []).filter(m => m.id !== id);
-      renderizarMembros();
-      await persistirNoSupabase();
+    function imprimirBalancetePDF() {
+      window.print();
     }
 
     function renderizarCongregacoes() {
       const tbody = document.getElementById('tbody-congregacoes');
       if (!tbody) return;
-      const perfilAtual = String((usuarioLogado && usuarioLogado.perfil) || '').trim().toUpperCase();
-      const ehPastorLocal = perfilAtual === 'PASTOR_LOCAL';
-      const congLocalId = normalizarIdCongregacaoEstrito(usuarioLogado && usuarioLogado.congregacaoId, 'cong-1');
-      const listaCong = ehPastorLocal
-        ? (estadoSistema.congregacoes || []).filter(c => normalizarIdCongregacaoEstrito(c.id, 'cong-1') === congLocalId)
-        : (estadoSistema.congregacoes || []);
-
-      tbody.innerHTML = listaCong.map(c => `
-        <tr>
-          <td class="py-2.5 px-3 font-mono text-slate-500">${escaparHTML(c.id)}</td>
-          <td class="py-2.5 px-3 font-bold">${escaparHTML(c.nome)}</td>
-          <td class="py-2.5 px-3">${escaparHTML(c.pastor || '—')}</td>
-          <td class="py-2.5 px-3">${escaparHTML(c.cidade || '—')}</td>
+      const ehAdmin = usuarioLogado && usuarioLogado.perfil === 'ADMIN';
+      const lista = estadoSistema.congregacoes || [];
+      tbody.innerHTML = lista.map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${escaparHTML(c.id)}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${escaparHTML(c.nome)}</td>
+          <td class="py-2.5 px-3 text-slate-700">${escaparHTML(c.pastor || '—')}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escaparHTML(c.cidade || '—')}</td>
           <td class="py-2.5 px-3 text-right">
-            ${perfilAtual === 'ADMIN' && c.id !== 'cong-1' ? `<button type="button" onclick="excluirCongregacao('${escaparHTML(c.id)}')" class="text-rose-600 font-bold hover:underline">Remover</button>` : '<span class="text-slate-400">—</span>'}
+            ${ehAdmin && c.id !== 'cong-1'
+              ? `<button type="button" onclick="excluirCongregacao('${escaparHTML(c.id)}')" class="text-rose-600 hover:underline font-bold">Excluir</button>`
+              : `<span class="text-slate-400 text-[11px]">Protegido</span>`}
           </td>
         </tr>
       `).join('');
@@ -2039,6 +2101,8 @@
       const nome = document.getElementById('cong-nome').value.trim();
       const pastor = document.getElementById('cong-pastor').value.trim();
       const cidade = document.getElementById('cong-cidade').value.trim();
+      if (!nome) return;
+
       estadoSistema.congregacoes.push({
         id: `cong-${Date.now()}`,
         nome,
@@ -2049,112 +2113,89 @@
       document.getElementById('cong-nome').value = '';
       document.getElementById('cong-pastor').value = '';
       document.getElementById('cong-cidade').value = '';
+      await persistirNoSupabase();
       preencherSeletoresUnidadeECompetencia();
       renderizarCongregacoes();
-      mostrarToast('Congregação cadastrada!', 'sucesso');
-      await persistirNoSupabase();
+      mostrarToast('Congregação adicionada!');
     }
 
-    async function excluirCongregacao(id) {
+    async function excluirCongregacao(idCong) {
       if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
-      estadoSistema.congregacoes = (estadoSistema.congregacoes || []).filter(c => c.id !== id);
+      estadoSistema.congregacoes = (estadoSistema.congregacoes || []).filter(c => String(c.id) !== String(idCong));
+      await persistirNoSupabase();
       preencherSeletoresUnidadeECompetencia();
       renderizarCongregacoes();
-      await persistirNoSupabase();
+      mostrarToast('Congregação removida.');
+    }
+
+    function ajustarUnidadePorPerfilCadastro() {
+      const perfil = document.getElementById('usr-perfil')?.value;
+      const selCong = document.getElementById('usr-congregacao');
+      if (!selCong) return;
+      const congs = estadoSistema.congregacoes || [];
+      if (perfil === 'PASTOR_GERAL') {
+        selCong.innerHTML = `<option value="TODAS">TODAS AS UNIDADES</option>` +
+          congs.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('');
+        selCong.value = 'TODAS';
+      } else {
+        selCong.innerHTML = congs.map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`).join('');
+      }
     }
 
     function renderizarUsuarios() {
       const tbody = document.getElementById('tbody-usuarios');
       if (!tbody) return;
-      const perfilAtual = String((usuarioLogado && usuarioLogado.perfil) || '').trim().toUpperCase();
-      const ehAdmin = perfilAtual === 'ADMIN';
-      const ehPastorGeral = perfilAtual === 'PASTOR_GERAL';
-      const ehPastorLocal = perfilAtual === 'PASTOR_LOCAL';
-      const unidadeAlvo = ehPastorGeral
-        ? obterCongregacaoIsoladaAtual()
-        : (ehPastorLocal ? normalizarIdCongregacaoEstrito(usuarioLogado && usuarioLogado.congregacaoId, 'cong-1') : 'TODAS');
+      const perfilLogado = usuarioLogado ? usuarioLogado.perfil : 'USUARIO';
+      let lista = [...(estadoSistema.usuarios || [])];
 
-      const listaUsuarios = (estadoSistema.usuarios || []).filter(u => {
-        const perfilUsr = String(u.perfil || '').trim().toUpperCase();
-        if (!ehAdmin && perfilUsr === 'ADMIN') return false;
-        if (ehPastorLocal) {
-          return normalizarIdCongregacaoEstrito(u.congregacaoId || u.congregacao_id, 'cong-1') === unidadeAlvo;
+      if (perfilLogado === 'PASTOR_GERAL' || perfilLogado === 'PASTOR_LOCAL') {
+        lista = lista.filter(u => u.perfil !== 'ADMIN');
+        if (perfilLogado === 'PASTOR_LOCAL') {
+          const congPastor = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
+          lista = lista.filter(u => normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === congPastor);
+        } else {
+          const congFiltro = obterCongregacaoSelecionadaFiltro();
+          if (congFiltro && congFiltro !== 'TODAS') {
+            lista = lista.filter(u => normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === congFiltro || u.congregacaoId === 'TODAS');
+          }
         }
-        if (ehPastorGeral && unidadeAlvo !== 'TODAS') {
-          return normalizarIdCongregacaoEstrito(u.congregacaoId || u.congregacao_id, 'cong-1') === unidadeAlvo;
-        }
-        return true;
-      });
-
-      tbody.innerHTML = listaUsuarios.length === 0
-        ? `<tr><td colspan="7" class="py-4 px-3 text-center text-slate-400">Nenhum usuário encontrado para esta unidade.</td></tr>`
-        : listaUsuarios.map(u => {
-            const congIdUsr = normalizarIdCongregacaoEstrito(u.congregacaoId || u.congregacao_id, 'cong-1');
-            const cong = congIdUsr === 'TODAS'
-              ? { nome: 'TODAS AS CONGREGAÇÕES GVC' }
-              : (estadoSistema.congregacoes || []).find(c => c.id === congIdUsr);
-            const podeExcluirUsr = ehAdmin && u.username !== 'admin';
-            return `
-              <tr>
-                <td class="py-2.5 px-3 font-mono text-slate-600">${escaparHTML(u.id)}</td>
-                <td class="py-2.5 px-3 font-bold">${escaparHTML(u.nome)}</td>
-                <td class="py-2.5 px-3 font-mono">${escaparHTML(u.username)}</td>
-                <td class="py-2.5 px-3 font-mono text-slate-700">${escaparHTML(u.telefone || '—')}</td>
-                <td class="py-2.5 px-3">${escaparHTML(u.perfil)}</td>
-                <td class="py-2.5 px-3">${escaparHTML(cong ? cong.nome : congIdUsr)}</td>
-                <td class="py-2.5 px-3 text-right">
-                  ${podeExcluirUsr ? `<button type="button" onclick="excluirUsuario('${escaparHTML(u.id)}')" class="text-rose-600 font-bold hover:underline">Excluir</button>` : '<span class="text-slate-400">—</span>'}
-                </td>
-              </tr>
-            `;
-          }).join('');
-    }
-
-    function ajustarUnidadePorPerfilCadastro() {
-      const perfil = document.getElementById('usr-perfil')?.value || '';
-      const selUsrCong = document.getElementById('usr-congregacao');
-      if (!selUsrCong) return;
-
-      const valorAnterior = selUsrCong.value;
-      const opcoesUsrTodas = perfil === 'PASTOR_GERAL'
-        ? `<option value="TODAS">TODAS</option>`
-        : '';
-
-      selUsrCong.innerHTML = opcoesUsrTodas + (estadoSistema.congregacoes || [])
-        .map(c => `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`)
-        .join('');
-
-      if (perfil === 'PASTOR_GERAL') {
-        selUsrCong.value = 'TODAS';
-      } else if (valorAnterior && valorAnterior !== 'TODAS') {
-        selUsrCong.value = valorAnterior;
       }
+
+      tbody.innerHTML = lista.map(u => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500">${escaparHTML(u.id)}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${escaparHTML(u.nome)}</td>
+          <td class="py-2.5 px-3 text-slate-700">${escaparHTML(u.username)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${escaparHTML(u.telefone || '—')}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-700">${escaparHTML(u.perfil)}</td>
+          <td class="py-2.5 px-3 text-slate-700">${escaparHTML(obterNomeCongregacaoPorId(u.congregacaoId))}</td>
+          <td class="py-2.5 px-3 text-right">
+            ${perfilLogado === 'ADMIN' && u.username !== 'admin'
+              ? `<button type="button" onclick="excluirUsuario('${escaparHTML(u.id)}')" class="text-rose-600 hover:underline font-bold">Excluir</button>`
+              : `<span class="text-slate-400 text-[11px]">Somente leitura</span>`}
+          </td>
+        </tr>
+      `).join('');
     }
 
     async function salvarUsuario(event) {
       event.preventDefault();
       if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
       const nome = document.getElementById('usr-nome').value.trim();
-      const username = document.getElementById('usr-username').value.trim().toLowerCase();
+      const username = document.getElementById('usr-username').value.trim();
       const telefone = document.getElementById('usr-telefone').value.trim();
-      const senhaPlana = document.getElementById('usr-senha').value;
+      const senha = document.getElementById('usr-senha').value;
       const perfil = document.getElementById('usr-perfil').value;
-      const congregacaoId = perfil === 'PASTOR_GERAL' ? 'TODAS' : document.getElementById('usr-congregacao').value;
+      const congregacaoId = perfil === 'PASTOR_GERAL'
+        ? 'TODAS'
+        : normalizarIdCongregacaoEstrito(document.getElementById('usr-congregacao').value, 'cong-1');
 
-      const jaExiste = (estadoSistema.usuarios || []).some(
-        u => String(u.username || '').trim().toLowerCase() === username
-      );
-      if (jaExiste) {
-        mostrarToast('Já existe um usuário cadastrado com este login.', 'erro');
-        return;
-      }
-
-      const senhaHash = await gerarHashSenha(senhaPlana);
-      const novoId = `usr-${Date.now()}`;
-      const exigeTrocaInicial = senhaPlana === '1234';
+      if (!nome || !username || !senha) return;
+      const trocaObrigatoria = senha === '1234';
+      const senhaHash = trocaObrigatoria ? '1234' : await gerarHashSenha(senha);
 
       estadoSistema.usuarios.push({
-        id: novoId,
+        id: `usr-${Date.now()}`,
         nome,
         username,
         telefone,
@@ -2162,32 +2203,27 @@
         perfil,
         congregacaoId,
         ativo: true,
-        trocaSenhaObrigatoria: exigeTrocaInicial
+        trocaSenhaObrigatoria: trocaObrigatoria
       });
+
       document.getElementById('usr-nome').value = '';
       document.getElementById('usr-username').value = '';
       document.getElementById('usr-telefone').value = '';
       document.getElementById('usr-senha').value = '';
-      renderizarUsuarios();
-      mostrarToast(`Usuário cadastrado! ID: ${novoId}`, 'sucesso');
       await persistirNoSupabase();
+      renderizarUsuarios();
+      mostrarToast('Usuário cadastrado com sucesso!');
     }
 
-    async function excluirUsuario(id) {
-      if (!usuarioLogado || String(usuarioLogado.perfil || '').trim().toUpperCase() !== 'ADMIN') {
-        mostrarToast('A opção Excluir é exclusiva do Administrador.', 'erro');
-        return;
-      }
-      estadoSistema.usuarios = (estadoSistema.usuarios || []).filter(u => u.id !== id);
-      renderizarUsuarios();
+    async function excluirUsuario(idUsr) {
+      if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
+      estadoSistema.usuarios = (estadoSistema.usuarios || []).filter(u => String(u.id) !== String(idUsr));
       await persistirNoSupabase();
+      renderizarUsuarios();
+      mostrarToast('Usuário excluído.');
     }
 
     function abrirModalRecuperarSenha() {
-      if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
-      document.getElementById('rec-usr-id').value = '';
-      document.getElementById('rec-usr-telefone').value = '';
-      document.getElementById('rec-usr-nova-senha').value = '';
       document.getElementById('modal-recuperar-senha').classList.remove('hidden');
     }
 
@@ -2197,112 +2233,231 @@
 
     async function recuperarSenhaUsuario(event) {
       event.preventDefault();
-      if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
-      const idBusca = document.getElementById('rec-usr-id').value.trim();
-      const telBusca = document.getElementById('rec-usr-telefone').value.trim().replace(/\D/g, '');
-      const novaSenha = document.getElementById('rec-usr-nova-senha').value;
-
-      const idx = (estadoSistema.usuarios || []).findIndex(u => {
-        const uId = String(u.id || '').trim();
-        const uTel = String(u.telefone || '').replace(/\D/g, '');
-        return uId === idBusca && uTel !== '' && uTel === telBusca;
-      });
-
-      if (idx === -1) {
-        mostrarToast('ID do usuário ou telefone não conferem.', 'erro');
+      const id = document.getElementById('rec-usr-id').value.trim();
+      const tel = document.getElementById('rec-usr-telefone').value.replace(/\D/g, '');
+      const nova = document.getElementById('rec-usr-nova-senha').value;
+      const usr = (estadoSistema.usuarios || []).find(u =>
+        String(u.id).trim() === id && String(u.telefone || '').replace(/\D/g, '') === tel
+      );
+      if (!usr) {
+        mostrarToast('ID ou telefone não conferem.', 'erro');
         return;
       }
-
-      estadoSistema.usuarios[idx].senhaHash = await gerarHashSenha(novaSenha);
+      usr.senhaHash = await gerarHashSenha(nova);
+      usr.trocaSenhaObrigatoria = false;
       fecharModalRecuperarSenha();
-      renderizarUsuarios();
-      mostrarToast('Senha redefinida com sucesso!', 'sucesso');
       await persistirNoSupabase();
+      mostrarToast('Senha redefinida com sucesso!');
     }
 
-    function abrirModalEsqueciSenhaLogin(loginPreenchido = '', obrigatoria = false) {
-      const modal = document.getElementById('modal-esqueci-senha-login');
-      const titulo = document.getElementById('titulo-modal-esqueci-senha');
-      const desc = document.getElementById('descricao-modal-esqueci-senha');
-      const flagObrig = document.getElementById('esq-senha-obrigatoria');
-      const inputLogin = document.getElementById('esq-usr-login');
-      const inputNova = document.getElementById('esq-usr-nova-senha');
-      const inputConf = document.getElementById('esq-usr-confirma-senha');
-
-      if (flagObrig) flagObrig.value = obrigatoria ? '1' : '0';
-      if (titulo) {
-        titulo.textContent = obrigatoria
-          ? 'Primeiro Acesso — Cadastre uma Nova Senha'
-          : 'Esqueci minha senha';
-      }
-      if (desc) {
-        desc.textContent = obrigatoria
-          ? 'Sua senha inicial é 1234. Por segurança, cadastre uma nova senha para continuar.'
-          : 'Informe seu login e cadastre uma nova senha para acessar o sistema.';
-      }
-      if (inputLogin) {
-        inputLogin.value = loginPreenchido || document.getElementById('login-usuario')?.value.trim() || '';
-        inputLogin.readOnly = Boolean(obrigatoria && loginPreenchido);
-      }
-      if (inputNova) inputNova.value = '';
-      if (inputConf) inputConf.value = '';
-      if (modal) modal.classList.remove('hidden');
+    function abrirModalEsqueciSenhaLogin(loginPre = '', obrigatoria = false) {
+      document.getElementById('esq-senha-obrigatoria').value = obrigatoria ? '1' : '0';
+      document.getElementById('titulo-modal-esqueci-senha').textContent = obrigatoria
+        ? 'Primeiro Acesso — Cadastre sua Nova Senha'
+        : 'Esqueci minha senha';
+      document.getElementById('descricao-modal-esqueci-senha').textContent = obrigatoria
+        ? 'Sua senha inicial (1234) precisa ser substituída por uma senha pessoal.'
+        : 'Informe seu login e cadastre uma nova senha para acessar o sistema.';
+      const inpLogin = document.getElementById('esq-usr-login');
+      inpLogin.value = loginPre || '';
+      inpLogin.readOnly = obrigatoria;
+      document.getElementById('esq-usr-nova-senha').value = '';
+      document.getElementById('esq-usr-confirma-senha').value = '';
+      document.getElementById('modal-esqueci-senha-login').classList.remove('hidden');
     }
 
     function fecharModalEsqueciSenhaLogin() {
-      const modal = document.getElementById('modal-esqueci-senha-login');
-      const inputLogin = document.getElementById('esq-usr-login');
-      if (inputLogin) inputLogin.readOnly = false;
-      if (modal) modal.classList.add('hidden');
+      document.getElementById('modal-esqueci-senha-login').classList.add('hidden');
     }
 
     async function confirmarNovaSenhaLogin(event) {
       event.preventDefault();
-      garantirUsuariosPadrao();
-
-      const loginInformado = String(document.getElementById('esq-usr-login')?.value || '').trim().toLowerCase();
-      const novaSenha = String(document.getElementById('esq-usr-nova-senha')?.value || '');
-      const confirmaSenha = String(document.getElementById('esq-usr-confirma-senha')?.value || '');
-
-      if (!loginInformado) {
-        mostrarToast('Informe o login do usuário.', 'erro');
+      const login = document.getElementById('esq-usr-login').value.trim().toLowerCase();
+      const nova = document.getElementById('esq-usr-nova-senha').value;
+      const confirma = document.getElementById('esq-usr-confirma-senha').value;
+      if (nova !== confirma) {
+        mostrarToast('As senhas digitadas não coincidem.', 'erro');
         return;
       }
-      if (novaSenha === '1234') {
-        mostrarToast('Escolha uma senha diferente da senha inicial 1234.', 'erro');
+      if (nova === '1234') {
+        mostrarToast('Escolha uma senha diferente de 1234.', 'erro');
         return;
       }
-      if (novaSenha !== confirmaSenha) {
-        mostrarToast('As senhas digitadas não conferem.', 'erro');
-        return;
-      }
-
-      const idx = (estadoSistema.usuarios || []).findIndex(u => {
-        if (u.ativo === false) return false;
-        return String(u.username || '').trim().toLowerCase() === loginInformado;
-      });
-
-      if (idx === -1) {
+      const usr = (estadoSistema.usuarios || []).find(u => String(u.username || '').trim().toLowerCase() === login);
+      if (!usr) {
         mostrarToast('Login não encontrado.', 'erro');
         return;
       }
-
-      estadoSistema.usuarios[idx].senhaHash = await gerarHashSenha(novaSenha);
-      estadoSistema.usuarios[idx].trocaSenhaObrigatoria = false;
-
-      const inputLoginTela = document.getElementById('login-usuario');
-      const inputSenhaTela = document.getElementById('login-senha');
-      if (inputLoginTela) inputLoginTela.value = loginInformado;
-      if (inputSenhaTela) inputSenhaTela.value = novaSenha;
-
+      usr.senhaHash = await gerarHashSenha(nova);
+      usr.trocaSenhaObrigatoria = false;
       fecharModalEsqueciSenhaLogin();
-      mostrarToast('Nova senha cadastrada com sucesso! Entrando no sistema...', 'sucesso');
       await persistirNoSupabase();
-      await fazerLogin();
+      mostrarToast('Nova senha cadastrada! Faça login agora.');
+    }
+
+    function alternarPainelConsolidadoTesoureiro() {
+      const painel = document.getElementById('painel-consolidado-tesoureiro');
+      if (!painel) return;
+      const abrindo = painel.classList.contains('hidden');
+      painel.classList.toggle('hidden');
+      if (abrindo) renderizarConsolidadoTesoureiro();
+    }
+
+    function renderizarConsolidadoTesoureiro() {
+      const resumoEl = document.getElementById('resumo-geral-tesoureiro');
+      const tbody = document.getElementById('tbody-consolidado-tesoureiro');
+      if (!resumoEl || !tbody) return;
+
+      const congId = obterCongregacaoIsoladaAtual();
+      const lancs = (estadoSistema.lancamentos || []).filter(
+        l => congId === 'TODAS' || normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId
+      );
+
+      const mapa = new Map();
+      let qtdEntradasTotal = 0;
+      let valEntradasTotal = 0;
+      let qtdSaidasTotal = 0;
+      let valSaidasTotal = 0;
+
+      for (const l of lancs) {
+        const chave = `${l.ano}-${String(l.mes).padStart(2, '0')}`;
+        const reg = mapa.get(chave) || { ano: Number(l.ano), mes: Number(l.mes), qtdEnt: 0, valEnt: 0, qtdSai: 0, valSai: 0 };
+        const val = normalizarValorPositivo(l.valor);
+        if (normalizarTipoLancamento(l.tipo) === 'ENTRADA') {
+          reg.qtdEnt += 1;
+          reg.valEnt = Number((reg.valEnt + val).toFixed(2));
+          qtdEntradasTotal += 1;
+          valEntradasTotal = Number((valEntradasTotal + val).toFixed(2));
+        } else {
+          reg.qtdSai += 1;
+          reg.valSai = Number((reg.valSai + val).toFixed(2));
+          qtdSaidasTotal += 1;
+          valSaidasTotal = Number((valSaidasTotal + val).toFixed(2));
+        }
+        mapa.set(chave, reg);
+      }
+
+      const saldoTotal = Number((valEntradasTotal - valSaidasTotal).toFixed(2));
+      resumoEl.innerHTML = `
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-[11px] font-bold uppercase text-emerald-700">Total Entradas (${qtdEntradasTotal})</div>
+          <div class="text-lg font-extrabold text-emerald-900 mt-1">R$ ${formatarMoeda(valEntradasTotal)}</div>
+        </div>
+        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+          <div class="text-[11px] font-bold uppercase text-rose-700">Total Saídas (${qtdSaidasTotal})</div>
+          <div class="text-lg font-extrabold text-rose-900 mt-1">R$ ${formatarMoeda(valSaidasTotal)}</div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-900 text-white">
+          <div class="text-[11px] font-bold uppercase text-slate-300">Saldo Consolidado</div>
+          <div class="text-lg font-extrabold mt-1">R$ ${formatarMoeda(saldoTotal)}</div>
+        </div>
+      `;
+
+      const linhas = Array.from(mapa.values()).sort((a, b) => (a.ano - b.ano) || (a.mes - b.mes));
+      tbody.innerHTML = linhas.length === 0
+        ? `<tr><td colspan="6" class="py-4 text-center text-slate-400">Nenhuma movimentação registrada.</td></tr>`
+        : linhas.map(r => {
+            const saldoMes = Number((r.valEnt - r.valSai).toFixed(2));
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2.5 px-3 font-bold">${MESES_NOMES[r.mes]}/${r.ano}</td>
+                <td class="py-2.5 px-3 text-center">${r.qtdEnt}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">R$ ${formatarMoeda(r.valEnt)}</td>
+                <td class="py-2.5 px-3 text-center">${r.qtdSai}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-rose-700">R$ ${formatarMoeda(r.valSai)}</td>
+                <td class="py-2.5 px-3 text-right font-extrabold ${saldoMes < 0 ? 'text-rose-700' : 'text-slate-900'}">R$ ${formatarMoeda(saldoMes)}</td>
+              </tr>
+            `;
+          }).join('');
+    }
+
+    function renderizarDashboardEvolucao() {
+      const dash = document.getElementById('dashboard-evolucao-congregacoes');
+      if (!dash || dash.classList.contains('hidden')) return;
+      const cardsEl = document.getElementById('cards-evolucao-congregacoes');
+      if (!cardsEl) return;
+
+      cardsEl.innerHTML = (estadoSistema.congregacoes || []).map(c => {
+        const lancs = (estadoSistema.lancamentos || []).filter(
+          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === normalizarIdCongregacaoEstrito(c.id, 'cong-1')
+        );
+        const ent = lancs.filter(l => l.tipo === 'ENTRADA').reduce((a, b) => a + b.valor, 0);
+        const sai = lancs.filter(l => l.tipo === 'SAIDA').reduce((a, b) => a + b.valor, 0);
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="font-extrabold text-xs text-slate-900">${escaparHTML(c.nome)}</div>
+            <div class="text-[11px] text-emerald-700 mt-1">Entradas: R$ ${formatarMoeda(ent)}</div>
+            <div class="text-[11px] text-rose-700">Saídas: R$ ${formatarMoeda(sai)}</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-1">Saldo: R$ ${formatarMoeda(ent - sai)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function aplicarPermissoesUI() {
+      const perfil = usuarioLogado ? usuarioLogado.perfil : 'USUARIO';
+      const ehAdmin = perfil === 'ADMIN';
+      const ehPastorGeral = perfil === 'PASTOR_GERAL';
+      const ehPastorLocal = perfil === 'PASTOR_LOCAL';
+      const ehTesoureiro = perfil === 'USUARIO';
+
+      const infoEl = document.getElementById('info-usuario-logado');
+      if (infoEl && usuarioLogado) {
+        infoEl.textContent = `${usuarioLogado.nome} (${perfil}) • ${obterNomeCongregacaoPorId(usuarioLogado.congregacaoId)}`;
+      }
+
+      const ctrlBanco = document.getElementById('controles-banco-admin');
+      if (ctrlBanco) {
+        ctrlBanco.classList.toggle('hidden', !ehAdmin);
+        ctrlBanco.classList.toggle('flex', ehAdmin);
+      }
+
+      const navCong = document.getElementById('nav-congregacoes');
+      const navUsr = document.getElementById('nav-usuarios');
+      if (navCong) navCong.classList.toggle('hidden', !(ehAdmin || ehPastorGeral));
+      if (navUsr) navUsr.classList.toggle('hidden', !(ehAdmin || ehPastorGeral || ehPastorLocal));
+
+      const btnCons = document.getElementById('btn-consolidado-tesoureiro');
+      if (btnCons) btnCons.classList.toggle('hidden', !ehTesoureiro);
+
+      const filtroMembAdmin = document.getElementById('filtro-membros-admin');
+      if (filtroMembAdmin) filtroMembAdmin.classList.toggle('hidden', !(ehAdmin || ehPastorGeral));
+
+      const formCong = document.querySelector('#sec-congregacoes form');
+      if (formCong) formCong.classList.toggle('hidden', !ehAdmin);
+
+      const formUsr = document.querySelector('#sec-usuarios form');
+      if (formUsr) formUsr.classList.toggle('hidden', !ehAdmin);
+
+      const dashEvolucao = document.getElementById('dashboard-evolucao-congregacoes');
+      if (dashEvolucao) dashEvolucao.classList.toggle('hidden', !(ehAdmin || ehPastorGeral));
+
+      const acoesFech = document.getElementById('acoes-fechamento-tesouraria');
+      if (acoesFech) acoesFech.classList.toggle('hidden', ehPastorGeral || ehPastorLocal);
+    }
+
+    function mudarAba(aba) {
+      ['balancete', 'membros', 'congregacoes', 'usuarios'].forEach(nome => {
+        const sec = document.getElementById(`sec-${nome}`);
+        if (sec) sec.classList.toggle('hidden', nome !== aba);
+      });
+      document.querySelectorAll('.btn-aba').forEach(btn => {
+        const ativo = btn.getAttribute('data-aba') === aba;
+        btn.classList.toggle('bg-emerald-600', ativo);
+        btn.classList.toggle('text-white', ativo);
+        btn.classList.toggle('text-slate-300', !ativo);
+      });
+      if (aba === 'balancete') renderizarBalanceteOficial();
+      if (aba === 'membros') renderizarMembros();
+      if (aba === 'congregacoes') renderizarCongregacoes();
+      if (aba === 'usuarios') renderizarUsuarios();
+    }
+
+    function abrirAbaUsuarios() {
+      mudarAba('usuarios');
     }
 
     function abrirModalConfigBanco() {
-      if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
       const cfg = obterConfigSupabase();
       document.getElementById('cfg-supabase-url').value = cfg.url;
       document.getElementById('cfg-supabase-key').value = cfg.key;
@@ -2315,360 +2470,108 @@
 
     async function salvarConfigBanco(event) {
       event.preventDefault();
-      if (!usuarioLogado || usuarioLogado.perfil !== 'ADMIN') return;
       const url = document.getElementById('cfg-supabase-url').value.trim().replace(/\/+$/, '');
       const key = document.getElementById('cfg-supabase-key').value.trim();
       localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify({ url, key }));
       fecharModalConfigBanco();
-      await carregarDadosDoSupabase();
-      mostrarToast('Conexão Supabase atualizada!', 'sucesso');
+      await sincronizarTudoAdmin();
     }
 
-    function renderizarDashboardEvolucaoCongregacoes() {
-      const container = document.getElementById('cards-evolucao-congregacoes');
-      const graficoContainer = document.getElementById('grafico-evolucao-congregacoes');
-      const ehConsultaGeral = usuarioLogado && (usuarioLogado.perfil === 'ADMIN' || usuarioLogado.perfil === 'PASTOR_GERAL');
-      if (!container || !ehConsultaGeral) return;
-
-      const congSelecionadaId = obterCongregacaoIsoladaAtual();
-      const ehTodas = congSelecionadaId === 'TODAS';
-      const lancs = deduplicarLancamentos(estadoSistema.lancamentos || []).filter(
-        l => ehTodas ? true : normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congSelecionadaId
-      );
-      const congs = ehTodas
-        ? (estadoSistema.congregacoes || [])
-        : (estadoSistema.congregacoes || []).filter(
-            c => normalizarIdCongregacaoEstrito(c.id, 'cong-1') === congSelecionadaId
-          );
-      const listaExibir = congs.length > 0
-        ? congs
-        : [{ id: congSelecionadaId, nome: obterNomeCongregacaoPorId(congSelecionadaId), cidade: '' }];
-
-      if (graficoContainer) {
-        const seriesGrafico = listaExibir.map(cong => {
-          const itensCong = lancs.filter(l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === cong.id);
-          const ent = itensCong.filter(l => l.tipo === 'ENTRADA').reduce((s, i) => s + normalizarValorPositivo(i.valor), 0);
-          const sai = itensCong.filter(l => l.tipo === 'SAIDA').reduce((s, i) => s + normalizarValorPositivo(i.valor), 0);
-          const saldo = Number((ent - sai).toFixed(2));
-          return {
-            label: String(cong.nome || cong.id).replace(/\s*\(.*?\)\s*/g, '').trim().slice(0, 22),
-            fullLabel: cong.nome || cong.id,
-            ent,
-            sai,
-            saldo
-          };
-        });
-
-        const maxValor = Math.max(
-          1,
-          ...seriesGrafico.flatMap(s => [s.ent, s.sai, Math.abs(s.saldo)])
-        );
-
-        const larguraSVG = Math.max(520, seriesGrafico.length * 150 + 80);
-        const alturaSVG = 230;
-        const topoGrafico = 24;
-        const baseGrafico = 165;
-        const alturaUtil = baseGrafico - topoGrafico;
-
-        const barrasSVG = seriesGrafico.map((item, idx) => {
-          const xBase = 55 + idx * 145;
-          const hEnt = Math.round((item.ent / maxValor) * alturaUtil);
-          const hSai = Math.round((item.sai / maxValor) * alturaUtil);
-          const hSal = Math.round((Math.abs(item.saldo) / maxValor) * alturaUtil);
-
-          const yEnt = baseGrafico - hEnt;
-          const ySai = baseGrafico - hSai;
-          const ySal = baseGrafico - hSal;
-
-          return `
-            <g transform="translate(${xBase}, 0)">
-              <rect x="0" y="${yEnt}" width="26" height="${hEnt}" rx="4" fill="#059669"></rect>
-              <text x="13" y="${Math.max(14, yEnt - 5)}" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">${formatarMoeda(item.ent)}</text>
-
-              <rect x="30" y="${ySai}" width="26" height="${hSai}" rx="4" fill="#e11d48"></rect>
-              <text x="43" y="${Math.max(14, ySai - 5)}" text-anchor="middle" font-size="9" font-weight="700" fill="#9f1239">${formatarMoeda(item.sai)}</text>
-
-              <rect x="60" y="${ySal}" width="26" height="${hSal}" rx="4" fill="${item.saldo >= 0 ? '#1e293b' : '#d97706'}"></rect>
-              <text x="73" y="${Math.max(14, ySal - 5)}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${formatarMoeda(item.saldo)}</text>
-
-              <text x="43" y="${baseGrafico + 16}" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">${escaparHTML(item.label)}</text>
-            </g>
-          `;
-        }).join('');
-
-        graficoContainer.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-[11px] font-semibold text-slate-600">
-            <span class="font-bold text-slate-800">${escaparHTML(ehTodas ? 'Evolução Consolidada por Congregação (R$)' : `Evolução da Unidade: ${obterNomeCongregacaoPorId(congSelecionadaId)} (R$)`)}</span>
-            <div class="flex items-center gap-4">
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block"></span>Entradas</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-600 inline-block"></span>Saídas</span>
-              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-800 inline-block"></span>Saldo</span>
-            </div>
-          </div>
-          <svg viewBox="0 0 ${larguraSVG} ${alturaSVG}" class="w-full h-auto min-w-[480px]" role="img" aria-label="Gráfico de evolução das congregações">
-            <line x1="40" y1="${baseGrafico}" x2="${larguraSVG - 16}" y2="${baseGrafico}" stroke="#94a3b8" stroke-width="1.5"></line>
-            <line x1="40" y1="${topoGrafico}" x2="40" y2="${baseGrafico}" stroke="#cbd5e1" stroke-width="1"></line>
-            ${barrasSVG}
-          </svg>
-        `;
-      }
-
-      container.innerHTML = listaExibir.map(cong => {
-        const itensCong = lancs.filter(l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === cong.id);
-        const totalEnt = itensCong.filter(l => l.tipo === 'ENTRADA').reduce((s, i) => s + normalizarValorPositivo(i.valor), 0);
-        const totalSai = itensCong.filter(l => l.tipo === 'SAIDA').reduce((s, i) => s + normalizarValorPositivo(i.valor), 0);
-        const saldoLiquido = Number((totalEnt - totalSai).toFixed(2));
-        const totalMembros = (estadoSistema.membros || []).filter(m => normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') === cong.id).length;
-
-        const porComp = {};
-        for (const item of itensCong) {
-          const chave = `${item.ano}-${String(item.mes).padStart(2, '0')}`;
-          if (!porComp[chave]) porComp[chave] = { label: `${MESES_NOMES[item.mes]}/${item.ano}`, ent: 0, sai: 0 };
-          if (item.tipo === 'ENTRADA') porComp[chave].ent = Number((porComp[chave].ent + normalizarValorPositivo(item.valor)).toFixed(2));
-          else porComp[chave].sai = Number((porComp[chave].sai + normalizarValorPositivo(item.valor)).toFixed(2));
-        }
-
-        const linhasComp = Object.keys(porComp).sort().map(k => {
-          const r = porComp[k];
-          const sComp = Number((r.ent - r.sai).toFixed(2));
-          return `
-            <div class="flex items-center justify-between text-[11px] py-1 border-b border-slate-100 last:border-b-0">
-              <span class="font-semibold text-slate-700">${escaparHTML(r.label)}</span>
-              <span class="font-bold ${sComp >= 0 ? 'text-emerald-700' : 'text-rose-600'}">R$ ${formatarMoeda(sComp)}</span>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="text-xs font-extrabold text-slate-900 uppercase">${escaparHTML(cong.nome)}</div>
-                <div class="text-[11px] text-slate-500">${escaparHTML(cong.cidade || 'Unidade GVC')} • ${totalMembros} membro(s)</div>
-              </div>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-center bg-white rounded-xl p-2.5 border border-slate-200/80">
-              <div>
-                <div class="text-[10px] uppercase text-slate-400 font-bold">Entradas</div>
-                <div class="text-xs font-extrabold text-emerald-700">R$ ${formatarMoeda(totalEnt)}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase text-slate-400 font-bold">Saídas</div>
-                <div class="text-xs font-extrabold text-rose-600">R$ ${formatarMoeda(totalSai)}</div>
-              </div>
-              <div>
-                <div class="text-[10px] uppercase text-slate-400 font-bold">Saldo</div>
-                <div class="text-xs font-extrabold text-slate-900">R$ ${formatarMoeda(saldoLiquido)}</div>
-              </div>
-            </div>
-            <div class="bg-white rounded-xl px-3 py-2 border border-slate-200/80">
-              <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Evolução por Competência</div>
-              ${linhasComp || '<div class="text-[11px] text-slate-400">Sem lançamentos registrados.</div>'}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function renderizarTudo() {
+    async function sincronizarTudoAdmin() {
+      const ok = await carregarDoSupabase();
+      preencherSeletoresUnidadeECompetencia();
       renderizarBalanceteOficial();
-      renderizarDashboardEvolucaoCongregacoes();
       renderizarMembros();
       renderizarCongregacoes();
       renderizarUsuarios();
+      renderizarDashboardEvolucao();
+      mostrarToast(ok ? 'Sincronizado com o Supabase!' : 'Não foi possível conectar ao Supabase.', ok ? 'sucesso' : 'erro');
     }
 
-    function imprimirBalancetePDF() {
-      const folha = document.getElementById('folha-balancete-oficial');
-      if (!folha) {
-        mostrarToast('Balancete não encontrado para impressão.', 'erro');
+    async function fazerLogin(event) {
+      event.preventDefault();
+      const login = document.getElementById('login-usuario').value.trim().toLowerCase();
+      const senha = document.getElementById('login-senha').value;
+      const erroEl = document.getElementById('login-erro');
+      if (erroEl) erroEl.classList.add('hidden');
+
+      await carregarDoSupabase();
+
+      const usr = (estadoSistema.usuarios || []).find(
+        u => u.ativo !== false && String(u.username || '').trim().toLowerCase() === login
+      );
+
+      if (!usr) {
+        if (erroEl) {
+          erroEl.textContent = 'Usuário ou senha inválidos.';
+          erroEl.classList.remove('hidden');
+        }
         return;
       }
 
-      if (typeof mudarAba === 'function') {
-        mudarAba('balancete');
-      }
-
-      const htmlDocumento = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <title>${escaparHTML(document.getElementById('titulo-unidade-folha')?.textContent || 'Balancete GVC')}</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: Inter, Arial, sans-serif;
-      padding: 24px;
-      background: #ffffff;
-      color: #0f172a;
-      margin: 0;
-    }
-    .no-print { display: none !important; }
-    .tabela-contabil {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-    }
-    .tabela-contabil th,
-    .tabela-contabil td {
-      border: 1px solid #0f172a;
-      padding: 6px 10px;
-    }
-    .tabela-contabil th.border-0 {
-      border: 0 !important;
-      background: transparent !important;
-    }
-    .text-center { text-align: center; }
-    .text-right { text-align: right; }
-    .font-bold { font-weight: 700; }
-    .font-extrabold { font-weight: 800; }
-    .font-semibold { font-weight: 600; }
-    .uppercase { text-transform: uppercase; }
-    .bg-slate-50 { background-color: #f8fafc; }
-    .text-slate-400 { color: #94a3b8; }
-    .text-slate-500 { color: #64748b; }
-    .text-slate-800 { color: #1e293b; }
-    .text-slate-900 { color: #0f172a; }
-    .text-slate-950 { color: #020617; }
-    .text-blue-800 { color: #1e40af; }
-    .text-rose-600 { color: #e11d48; }
-    .flex { display: flex; }
-    .flex-col { flex-direction: column; }
-    .flex-1 { flex: 1 1 0%; }
-    .items-center { align-items: center; }
-    .justify-between { justify-content: space-between; }
-    .gap-4 { gap: 16px; }
-    .gap-6 { gap: 24px; }
-    .grid { display: grid; }
-    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .mx-auto { margin-left: auto; margin-right: auto; }
-    .max-w-4xl { max-width: 896px; }
-    .space-y-6 > * + * { margin-top: 24px; }
-    .p-6 { padding: 24px; }
-    .pb-2 { padding-bottom: 8px; }
-    .pt-1\.5 { padding-top: 6px; }
-    .pt-12 { padding-top: 48px; }
-    .mt-1 { margin-top: 4px; }
-    .mt-1\.5 { margin-top: 6px; }
-    .w-1\/2 { width: 50%; }
-    .w-1\/6 { width: 16.666667%; }
-    .w-28 { width: 112px; }
-    .w-32 { width: 128px; }
-    .h-16 { height: 64px; }
-    .rounded-full { border-radius: 9999px; }
-    .bg-black { background-color: #000000; color: #ffffff; }
-    .border { border: 1px solid #0f172a; }
-    .border-2 { border-width: 2px; border-style: solid; border-color: #0f172a; }
-    .border-white { border-color: #ffffff; }
-    .border-t { border-top: 1px solid #0f172a; border-left: 0; border-right: 0; border-bottom: 0; }
-    .text-xs { font-size: 12px; }
-    .text-sm { font-size: 14px; }
-    .text-base { font-size: 16px; }
-    .text-xl { font-size: 20px; }
-    .text-2xl { font-size: 24px; }
-    .tracking-wider { letter-spacing: 0.05em; }
-    @media print {
-      body { padding: 0; }
-      .bg-black { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .bg-slate-50 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    }
-  </style>
-</head>
-<body>
-  ${folha.outerHTML}
-</body>
-</html>`;
-
-      try {
-        const janelaImpressao = window.open('', '_blank', 'width=960,height=720');
-        if (janelaImpressao && janelaImpressao.document) {
-          janelaImpressao.document.open();
-          janelaImpressao.document.write(htmlDocumento);
-          janelaImpressao.document.close();
-          janelaImpressao.focus();
-          setTimeout(() => {
-            try {
-              janelaImpressao.print();
-            } catch (e) {
-              window.print();
-            }
-          }, 250);
-          return;
+      const hashDigitado = await gerarHashSenha(senha);
+      const senhaConfere = usr.senhaHash === senha || usr.senhaHash === hashDigitado;
+      if (!senhaConfere) {
+        if (erroEl) {
+          erroEl.textContent = 'Usuário ou senha inválidos.';
+          erroEl.classList.remove('hidden');
         }
-      } catch (errJanela) {}
-
-      try {
-        window.focus();
-        window.print();
-      } catch (errPrint) {
-        mostrarToast('Não foi possível abrir o diálogo de impressão.', 'erro');
+        return;
       }
+
+      if (senha === '1234' || usr.trocaSenhaObrigatoria) {
+        abrirModalEsqueciSenhaLogin(usr.username, true);
+        return;
+      }
+
+      usuarioLogado = usr;
+      localStorage.setItem(STORAGE_KEY_SESSAO, JSON.stringify({ id: usr.id, username: usr.username }));
+      if (usr.perfil !== 'ADMIN' && usr.perfil !== 'PASTOR_GERAL') {
+        estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usr.congregacaoId, 'cong-1');
+      }
+
+      document.getElementById('tela-login').classList.add('hidden');
+      document.getElementById('app-principal').classList.remove('hidden');
+
+      aplicarPermissoesUI();
+      preencherSeletoresUnidadeECompetencia();
+      mudarAba('balancete');
+      renderizarDashboardEvolucao();
     }
 
-    function exportarExcelCSV() {
-      const congId = obterCongregacaoIsoladaAtual();
-      const ehTodas = congId === 'TODAS';
-      const nomeUnidade = obterNomeCongregacaoPorId(congId);
-      const mes = Number(estadoSistema.mesSelecionado) || 11;
-      const ano = Number(estadoSistema.anoSelecionado) || 2026;
-      const mesAnteriorNome = mes === 1 ? 'DEZEMBRO' : MESES_NOMES[mes - 1];
-      const idsAlvo = ehTodas
-        ? (estadoSistema.congregacoes || []).map(c => normalizarIdCongregacaoEstrito(c.id, 'cong-1'))
-        : [congId];
-      const saldoAnterior = ehTodas
-        ? idsAlvo.reduce((acc, idUnidade) => Number((acc + obterSaldoAnteriorCompetencia(idUnidade, ano, mes)).toFixed(2)), 0)
-        : obterSaldoAnteriorCompetencia(congId, ano, mes);
-
-      const itens = deduplicarLancamentos(estadoSistema.lancamentos || []).filter(
-        l => (ehTodas ? true : normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId) &&
-          Number(l.mes) === mes && Number(l.ano) === ano
-      );
-
-      const linhas = [
-        ['Unidade', nomeUnidade, '', '', '', ''],
-        ['Competencia', `${MESES_NOMES[mes]}/${ano}`, '', '', '', ''],
-        ['Tipo', 'Categoria', 'Descricao', 'Unidade', 'Valor', 'Competencia'],
-        ['SALDO_ANTERIOR', `Saldo Anterior (${mesAnteriorNome})`, '', nomeUnidade, formatarMoeda(saldoAnterior), `${MESES_NOMES[mes]}/${ano}`]
-      ];
-
-      let totalEntradas = saldoAnterior;
-      let totalSaidas = 0;
-
-      for (const i of itens) {
-        const catExport = ehItemDizimo(i) ? 'Dízimos' : i.categoria;
-        const val = normalizarValorPositivo(i.valor);
-        if (i.tipo === 'ENTRADA') totalEntradas = Number((totalEntradas + val).toFixed(2));
-        else totalSaidas = Number((totalSaidas + val).toFixed(2));
-        linhas.push([i.tipo, catExport, i.descricao || '', obterNomeCongregacaoPorId(i.congregacaoId), formatarMoeda(val), `${MESES_NOMES[mes]}/${ano}`]);
-      }
-
-      const saldoFinal = Number((totalEntradas - totalSaidas).toFixed(2));
-      linhas.push(['TOTAL_ENTRADAS', 'TOTAL (SALDO ANTERIOR + ENTRADAS)', '', nomeUnidade, formatarMoeda(totalEntradas), `${MESES_NOMES[mes]}/${ano}`]);
-      linhas.push(['TOTAL_SAIDAS', 'TOTAL (SAÍDAS)', '', nomeUnidade, formatarMoeda(totalSaidas), `${MESES_NOMES[mes]}/${ano}`]);
-      linhas.push(['SALDO_A_TRANSPORTAR', 'SALDO A TRANSPORTAR', '', nomeUnidade, formatarMoeda(saldoFinal), `${MESES_NOMES[mes]}/${ano}`]);
-
-      const nomeArquivoUnidade = nomeUnidade.replace(/[^a-zA-Z0-9_-]+/g, '_');
-      const csv = '\uFEFF' + linhas.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Balancete_${nomeArquivoUnidade}_${MESES_NOMES[mes]}_${ano}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+    function sairDoSistema() {
+      usuarioLogado = null;
+      localStorage.removeItem(STORAGE_KEY_SESSAO);
+      document.getElementById('app-principal').classList.add('hidden');
+      document.getElementById('tela-login').classList.remove('hidden');
+      document.getElementById('login-senha').value = '';
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      const btnUsr = document.getElementById('nav-usuarios');
-      if (btnUsr) {
-        btnUsr.addEventListener('click', (e) => {
-          e.preventDefault();
-          abrirAbaUsuarios();
-        });
-      }
+    window.addEventListener('DOMContentLoaded', async () => {
       carregarEstadoLocal();
-      restaurarSessaoLocal();
-      await carregarDadosDoSupabase();
+      await carregarDoSupabase();
+      try {
+        const sessaoSalva = JSON.parse(localStorage.getItem(STORAGE_KEY_SESSAO) || 'null');
+        if (sessaoSalva && sessaoSalva.username) {
+          const usr = (estadoSistema.usuarios || []).find(
+            u => u.ativo !== false && String(u.username || '').trim().toLowerCase() === String(sessaoSalva.username).trim().toLowerCase()
+          );
+          if (usr && !usr.trocaSenhaObrigatoria) {
+            usuarioLogado = usr;
+            if (usr.perfil !== 'ADMIN' && usr.perfil !== 'PASTOR_GERAL') {
+              estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usr.congregacaoId, 'cong-1');
+            }
+            document.getElementById('tela-login').classList.add('hidden');
+            document.getElementById('app-principal').classList.remove('hidden');
+            aplicarPermissoesUI();
+            preencherSeletoresUnidadeECompetencia();
+            mudarAba('balancete');
+            renderizarDashboardEvolucao();
+          }
+        }
+      } catch (e) {
+        console.warn('Sessão não restaurada:', e);
+      }
     });
   </script>
 </body>
