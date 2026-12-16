@@ -1276,11 +1276,11 @@
              Number(l.ano) === ano &&
              Number(l.mes) === mes &&
              !ehLancamentoSaldoAnterior(l)
-      );
+      ).sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
 
-      // Agrupa entradas por categoria (Dízimos consolidados em uma linha no balancete oficial)
+      // Dízimos consolidados em uma linha e demais entradas listadas linha por linha com suas datas distintas
       let totalDizimos = 0;
-      const mapaOutrasEntradas = new Map();
+      const listaOutrasEntradas = [];
       const listaSaidas = [];
 
       for (const l of lancsMes) {
@@ -1293,17 +1293,7 @@
           if (catCanon.startsWith('dizimo')) {
             totalDizimos = Number((totalDizimos + val).toFixed(2));
           } else {
-            const chave = catCanon || cat;
-            if (!mapaOutrasEntradas.has(chave)) {
-              mapaOutrasEntradas.set(chave, {
-                categoria: cat,
-                valor: 0,
-                itens: []
-              });
-            }
-            const grupo = mapaOutrasEntradas.get(chave);
-            grupo.valor = Number((grupo.valor + val).toFixed(2));
-            grupo.itens.push(l);
+            listaOutrasEntradas.push(l);
           }
         } else {
           listaSaidas.push(l);
@@ -1341,19 +1331,24 @@
         `);
       }
 
-      for (const [, grupo] of mapaOutrasEntradas.entries()) {
-        totalEntradas = Number((totalEntradas + grupo.valor).toFixed(2));
-        const unicoItem = grupo.itens.length === 1 ? grupo.itens[0] : null;
-        const botoesItem = (!bloquearEdicao && unicoItem)
-          ? `<span class="no-print inline-flex items-center gap-1.5 ml-2">
-               <button type="button" onclick="editarLancamento('${escaparHTML(unicoItem.id)}')" class="text-[10px] font-extrabold text-indigo-700 hover:underline">Editar</button>
-               <button type="button" onclick="excluirLancamento('${escaparHTML(unicoItem.id)}')" class="text-[10px] font-extrabold text-rose-600 hover:underline">Excluir</button>
-             </span>`
-          : '';
+      for (const e of listaOutrasEntradas) {
+        const val = normalizarValorPositivo(e.valor);
+        totalEntradas = Number((totalEntradas + val).toFixed(2));
+        const dataFmt = formatarDataBR(e.data);
+        const prefixoData = dataFmt ? `<span class="text-slate-600 font-bold mr-1">[${escaparHTML(dataFmt)}]</span>` : '';
+        const rotuloEntrada = e.descricao && gerarChaveCanonica(e.descricao) !== gerarChaveCanonica(e.categoria)
+          ? `${e.categoria} (${e.descricao})`
+          : e.categoria;
+        const botoesItem = bloquearEdicao
+          ? ''
+          : `<span class="no-print inline-flex items-center gap-1.5 ml-2">
+               <button type="button" onclick="editarLancamento('${escaparHTML(e.id)}')" class="text-[10px] font-extrabold text-indigo-700 hover:underline">Editar</button>
+               <button type="button" onclick="excluirLancamento('${escaparHTML(e.id)}')" class="text-[10px] font-extrabold text-rose-600 hover:underline">Excluir</button>
+             </span>`;
         linhas.push(`
           <tr>
-            <td class="font-semibold text-slate-900">${escaparHTML(grupo.categoria)}${botoesItem}</td>
-            <td class="text-right font-semibold text-slate-900">${formatarMoeda(grupo.valor)}</td>
+            <td class="font-semibold text-slate-900">${prefixoData}${escaparHTML(rotuloEntrada)}${botoesItem}</td>
+            <td class="text-right font-semibold text-slate-900">${formatarMoeda(val)}</td>
             <td class="text-right"></td>
             <td class="text-right"></td>
           </tr>
@@ -1364,6 +1359,8 @@
       for (const s of listaSaidas) {
         const val = normalizarValorPositivo(s.valor);
         totalSaidas = Number((totalSaidas + val).toFixed(2));
+        const dataFmt = formatarDataBR(s.data);
+        const prefixoData = dataFmt ? `<span class="text-slate-600 font-bold mr-1">[${escaparHTML(dataFmt)}]</span>` : '';
         const rotuloSaida = s.descricao && gerarChaveCanonica(s.descricao) !== gerarChaveCanonica(s.categoria)
           ? `${s.categoria} (${s.descricao})`
           : s.categoria;
@@ -1375,7 +1372,7 @@
              </span>`;
         linhas.push(`
           <tr>
-            <td class="font-semibold text-slate-900">${escaparHTML(rotuloSaida)}${botoesSaida}</td>
+            <td class="font-semibold text-slate-900">${prefixoData}${escaparHTML(rotuloSaida)}${botoesSaida}</td>
             <td class="text-right"></td>
             <td class="text-right font-semibold text-slate-900">${formatarMoeda(val)}</td>
             <td class="text-right"></td>
