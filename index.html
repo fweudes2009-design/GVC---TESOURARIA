@@ -574,10 +574,12 @@
       <section id="sec-usuarios" class="hidden space-y-5">
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
           <h2 class="text-base font-extrabold text-slate-900">Controle de Usuários &amp; Acessos</h2>
-          <p class="text-xs text-slate-500">Configuração de perfis (Administrador, Pastor Geral, Pastor Local e Tesoureiro) e vínculo por congregação</p>
-          <form onsubmit="cadastrarUsuarioForm(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-3 mt-4">
+          <p class="text-xs text-slate-500">Configuração de perfis (Administrador, Pastor Geral, Pastor Local e Tesoureiro), telefone e vínculo por congregação</p>
+          <form onsubmit="cadastrarUsuarioForm(event)" class="grid grid-cols-1 sm:grid-cols-7 gap-3 mt-4">
+            <input type="hidden" id="edit-usr-id" value="">
             <input type="text" id="novo-usr-nome" required placeholder="Nome completo" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
             <input type="text" id="novo-usr-login" required placeholder="Usuário (login)" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+            <input type="text" id="novo-usr-telefone" placeholder="Telefone / WhatsApp" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
             <input type="text" id="novo-usr-senha" required placeholder="Senha" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
             <select id="novo-usr-perfil" onchange="atualizarSelectCongregacaoCadastroUsuario()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
               <option value="TESOUREIRO">Tesoureiro(a)</option>
@@ -586,9 +588,14 @@
               <option value="ADMIN">Administrador</option>
             </select>
             <select id="novo-usr-congregacao" class="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold"></select>
-            <button type="submit" class="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5">
-              + Criar Usuário
-            </button>
+            <div class="flex gap-1.5">
+              <button type="submit" id="btn-submit-usuario" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-2.5">
+                + Criar Usuário
+              </button>
+              <button type="button" id="btn-cancelar-edicao-usr" onclick="cancelarEdicaoUsuarioForm()" class="hidden rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-2.5">
+                Cancelar
+              </button>
+            </div>
           </form>
           <div class="overflow-x-auto mt-5">
             <table class="w-full text-left border-collapse text-xs">
@@ -596,6 +603,7 @@
                 <tr class="border-b border-slate-200 bg-slate-50 text-slate-700 uppercase">
                   <th class="py-2.5 px-3">Nome</th>
                   <th class="py-2.5 px-3">Usuário</th>
+                  <th class="py-2.5 px-3">Telefone</th>
                   <th class="py-2.5 px-3">Perfil de Acesso</th>
                   <th class="py-2.5 px-3">Congregação Vinculada</th>
                   <th class="py-2.5 px-3 text-right">Ações</th>
@@ -934,8 +942,8 @@
     function garantirUsuariosPadrao() {
       if (!Array.isArray(estadoSistema.usuarios)) estadoSistema.usuarios = [];
       const padroes = [
-        { id: 'usr-admin', nome: 'Administrador Geral GVC', username: 'admin', perfil: 'ADMIN', congregacaoId: 'cong-1', senhaHash: 'gvc2026', ativo: true },
-        { id: 'usr-embu', nome: 'Tesoureiro GVC Embu', username: 'gvcembu', perfil: 'TESOUREIRO', congregacaoId: 'cong-1', senhaHash: 'Gvcembu', ativo: true }
+        { id: 'usr-admin', nome: 'Administrador Geral GVC', username: 'admin', telefone: '', perfil: 'ADMIN', congregacaoId: '', senhaHash: 'gvc2026', ativo: true },
+        { id: 'usr-embu', nome: 'Tesoureiro GVC Embu', username: 'gvcembu', telefone: '', perfil: 'TESOUREIRO', congregacaoId: 'cong-1', senhaHash: 'Gvcembu', ativo: true }
       ];
       for (const p of padroes) {
         const existente = estadoSistema.usuarios.find(u => String(u.username || '').trim().toLowerCase() === p.username.toLowerCase());
@@ -944,6 +952,9 @@
         } else {
           if (p.username === 'admin' || p.username === 'gvcembu' || !existente.senhaHash || !String(existente.senhaHash).trim()) {
             existente.senhaHash = p.senhaHash;
+          }
+          if (normalizarPerfilUsuario(existente.perfil) === 'ADMIN') {
+            existente.congregacaoId = '';
           }
           existente.ativo = true;
         }
@@ -1315,8 +1326,9 @@
         id: encontrado.id,
         nome: encontrado.nome,
         username: encontrado.username,
+        telefone: encontrado.telefone || '',
         perfil: perfilNorm,
-        congregacaoId: perfilNorm === 'PASTOR_GERAL' ? '' : (encontrado.congregacaoId || 'cong-1')
+        congregacaoId: (perfilNorm === 'PASTOR_GERAL' || perfilNorm === 'ADMIN') ? '' : (encontrado.congregacaoId || 'cong-1')
       };
       window.__gvcStorageSet('session', STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
       iniciarSessaoAplicacao();
@@ -1361,7 +1373,7 @@
         tabUsr.style.display = apenasAdmin ? '' : 'none';
       }
       if (btnSupervisaoPg) btnSupervisaoPg.classList.toggle('hidden', !(ehPerfilPastorGeral() || apenasAdmin));
-      if (btnConsolidadoTes) btnConsolidadoTes.classList.toggle('hidden', ehPerfilPastorGeral());
+      if (btnConsolidadoTes) btnConsolidadoTes.classList.remove('hidden');
 
       popularSelectCongregacoes();
       const selMes = document.getElementById('select-mes');
@@ -1568,24 +1580,8 @@
       if (subFolha) subFolha.textContent = `Balancete (${MESES_NOMES[mes] || 'NOVEMBRO'} / ${ano})`;
 
       if (infoLiderancaFolha) {
-        if (ehPerfilPastorGeral() && cong) {
-          const tesoureiros = (estadoSistema.usuarios || [])
-            .filter(u => normalizarPerfilUsuario(u.perfil) === 'TESOUREIRO' && normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === cong.id)
-            .map(u => u.nome)
-            .filter(Boolean);
-          const pastoresLocais = (estadoSistema.usuarios || [])
-            .filter(u => normalizarPerfilUsuario(u.perfil) === 'PASTOR_LOCAL' && normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === cong.id)
-            .map(u => u.nome)
-            .filter(Boolean);
-          const pastorExibir = [cong.pastor, ...pastoresLocais].filter((v, i, arr) => v && arr.indexOf(v) === i).join(', ') || '-';
-          const tesoureiroExibir = tesoureiros.join(', ') || '-';
-          const telExibir = cong.telefone || '-';
-          infoLiderancaFolha.textContent = `Pastor: ${pastorExibir} • Tesoureiro(a): ${tesoureiroExibir} • Tel: ${telExibir}`;
-          infoLiderancaFolha.classList.remove('hidden');
-        } else {
-          infoLiderancaFolha.classList.add('hidden');
-          infoLiderancaFolha.textContent = '';
-        }
+        infoLiderancaFolha.classList.add('hidden');
+        infoLiderancaFolha.textContent = '';
       }
 
       const itensMes = (estadoSistema.lancamentos || []).filter(
@@ -1715,22 +1711,16 @@
         l => Number(l.ano) === ano && Number(l.mes) === mes
       );
 
-      // Consolidar lista de membros cadastrados + dizimistas encontrados nos lançamentos da congregação
-      const mapaMembros = new Map();
+      // Consolidar exclusivamente os dizimistas/membros com lançamento na competência selecionada
+      const mapaTelefones = new Map();
       for (const m of (estadoSistema.membros || [])) {
         if (normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') !== congId) continue;
         const canon = gerarChaveCanonica(m.nome);
-        if (!canon) continue;
-        mapaMembros.set(canon, {
-          id: m.id,
-          nome: higienizarTextoUTF8(m.nome),
-          telefone: higienizarTextoUTF8(m.telefone || ''),
-          historicoMeses: new Set(),
-          valorCompetencia: 0
-        });
+        if (canon) mapaTelefones.set(canon, higienizarTextoUTF8(m.telefone || ''));
       }
 
-      for (const l of lancsCong) {
+      const mapaMembros = new Map();
+      for (const l of lancsCompetencia) {
         if (normalizarTipoLancamento(l.tipo) !== 'ENTRADA') continue;
         const catCanon = gerarChaveCanonica(l.categoria);
         const nomeCandidato = higienizarTextoUTF8(l.membro_nome || l.descricao || '');
@@ -1740,33 +1730,33 @@
         const canon = gerarChaveCanonica(nomeCandidato);
         if (!mapaMembros.has(canon)) {
           mapaMembros.set(canon, {
-            id: `mem-auto-${canon}`,
+            id: `mem-comp-${canon}`,
             nome: nomeCandidato,
-            telefone: '',
-            historicoMeses: new Set(),
+            telefone: mapaTelefones.get(canon) || '',
+            descricoes: new Set(),
             valorCompetencia: 0
           });
         }
         const reg = mapaMembros.get(canon);
         const val = normalizarValorPositivo(l.valor);
-        reg.historicoMeses.add(`${MESES_NOMES[Number(l.mes)] || l.mes}/${l.ano}`);
-        if (Number(l.ano) === ano && Number(l.mes) === mes) {
-          reg.valorCompetencia = Number((reg.valorCompetencia + val).toFixed(2));
-        }
+        const dataBR = formatarDataBR(l.data);
+        const catLinha = normalizarChaveCategoriaBalancete(l.categoria);
+        reg.descricoes.add(dataBR ? `${catLinha} (${dataBR}) — ${MESES_NOMES[mes] || mes}/${ano}` : `${catLinha} — ${MESES_NOMES[mes] || mes}/${ano}`);
+        reg.valorCompetencia = Number((reg.valorCompetencia + val).toFixed(2));
       }
 
-      const listaMembros = Array.from(mapaMembros.values()).sort((a, b) =>
-        a.nome.localeCompare(b.nome, 'pt-BR')
-      );
+      const listaMembros = Array.from(mapaMembros.values())
+        .filter(m => m.valorCompetencia > 0)
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
       let totalCompetencia = 0;
       tbody.innerHTML = listaMembros.map((m, idx) => {
         totalCompetencia = Number((totalCompetencia + m.valorCompetencia).toFixed(2));
         const inputId = `input-dizimo-membro-${idx}`;
-        const historicoArr = Array.from(m.historicoMeses);
-        const badgesHistorico = historicoArr.length
-          ? historicoArr.map(h => `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">${escaparHTML(h)}</span>`).join('')
-          : '<span class="text-slate-400">Sem histórico</span>';
+        const descArr = Array.from(m.descricoes);
+        const badgesHistorico = descArr.length
+          ? descArr.map(d => `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">${escaparHTML(d)}</span>`).join('')
+          : `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">${escaparHTML(MESES_NOMES[mes] || mes)}/${ano}</span>`;
 
         const celulaValor = somenteLeituraPG
           ? `<span class="font-extrabold text-emerald-700">R$ ${formatarMoeda(m.valorCompetencia)}</span>`
@@ -2338,8 +2328,8 @@
       const selCong = document.getElementById('novo-usr-congregacao');
       if (!selCong) return;
       const perfil = selPerfil ? normalizarPerfilUsuario(selPerfil.value) : 'TESOUREIRO';
-      if (perfil === 'PASTOR_GERAL') {
-        selCong.innerHTML = '<option value="TODAS">Todas as Congregações (Acesso Geral)</option>';
+      if (perfil === 'PASTOR_GERAL' || perfil === 'ADMIN') {
+        selCong.innerHTML = '<option value="TODAS">Sem vínculo (Acesso Geral)</option>';
         selCong.disabled = true;
         return;
       }
@@ -2354,8 +2344,8 @@
       const selCong = document.getElementById(`edit-usr-cong-${userId}`);
       if (!selPerfil || !selCong) return;
       const perfil = normalizarPerfilUsuario(selPerfil.value);
-      if (perfil === 'PASTOR_GERAL') {
-        selCong.innerHTML = '<option value="TODAS" selected>Todas as Congregações (Geral)</option>';
+      if (perfil === 'PASTOR_GERAL' || perfil === 'ADMIN') {
+        selCong.innerHTML = '<option value="TODAS" selected>Sem vínculo (Acesso Geral)</option>';
         selCong.disabled = true;
       } else {
         const valorAtual = selCong.value;
@@ -2364,6 +2354,57 @@
           .map(c => `<option value="${escaparHTML(c.id)}" ${c.id === valorAtual ? 'selected' : ''}>${escaparHTML(c.nome)}</option>`)
           .join('');
       }
+    }
+
+    function editarUsuarioNoFormulario(userId) {
+      if (!ehPerfilAdmin()) {
+        mostrarToast('Ação restrita ao Administrador.', 'erro');
+        return;
+      }
+      const usr = (estadoSistema.usuarios || []).find(u => String(u.id) === String(userId));
+      if (!usr) return;
+      const perfilAtual = normalizarPerfilUsuario(usr.perfil);
+
+      document.getElementById('edit-usr-id').value = usr.id;
+      document.getElementById('novo-usr-nome').value = usr.nome || '';
+      document.getElementById('novo-usr-login').value = usr.username || '';
+      document.getElementById('novo-usr-telefone').value = usr.telefone || '';
+      const inputSenha = document.getElementById('novo-usr-senha');
+      inputSenha.value = '';
+      inputSenha.required = false;
+      inputSenha.placeholder = 'Nova senha (opcional)';
+
+      const selPerfil = document.getElementById('novo-usr-perfil');
+      selPerfil.value = perfilAtual;
+      atualizarSelectCongregacaoCadastroUsuario();
+
+      const selCong = document.getElementById('novo-usr-congregacao');
+      if (perfilAtual !== 'PASTOR_GERAL' && perfilAtual !== 'ADMIN' && selCong) {
+        selCong.value = usr.congregacaoId || 'cong-1';
+      }
+
+      const btnSubmit = document.getElementById('btn-submit-usuario');
+      const btnCancelar = document.getElementById('btn-cancelar-edicao-usr');
+      if (btnSubmit) btnSubmit.textContent = 'Salvar Alterações';
+      if (btnCancelar) btnCancelar.classList.remove('hidden');
+      document.getElementById('novo-usr-nome').focus();
+    }
+
+    function cancelarEdicaoUsuarioForm() {
+      document.getElementById('edit-usr-id').value = '';
+      document.getElementById('novo-usr-nome').value = '';
+      document.getElementById('novo-usr-login').value = '';
+      document.getElementById('novo-usr-telefone').value = '';
+      const inputSenha = document.getElementById('novo-usr-senha');
+      inputSenha.value = '';
+      inputSenha.required = true;
+      inputSenha.placeholder = 'Senha';
+      document.getElementById('novo-usr-perfil').value = 'TESOUREIRO';
+      atualizarSelectCongregacaoCadastroUsuario();
+      const btnSubmit = document.getElementById('btn-submit-usuario');
+      const btnCancelar = document.getElementById('btn-cancelar-edicao-usr');
+      if (btnSubmit) btnSubmit.textContent = '+ Criar Usuário';
+      if (btnCancelar) btnCancelar.classList.add('hidden');
     }
 
     async function salvarEdicaoUsuario(userId) {
@@ -2375,6 +2416,7 @@
       if (!usr) return;
       const selPerfil = document.getElementById(`edit-usr-perfil-${userId}`);
       const selCong = document.getElementById(`edit-usr-cong-${userId}`);
+      const inputTel = document.getElementById(`edit-usr-tel-${userId}`);
       if (!selPerfil || !selCong) return;
 
       const novoPerfil = normalizarPerfilUsuario(selPerfil.value);
@@ -2385,7 +2427,8 @@
       }
 
       usr.perfil = novoPerfil;
-      usr.congregacaoId = novoPerfil === 'PASTOR_GERAL'
+      if (inputTel) usr.telefone = higienizarTextoUTF8(inputTel.value);
+      usr.congregacaoId = (novoPerfil === 'PASTOR_GERAL' || novoPerfil === 'ADMIN')
         ? ''
         : normalizarIdCongregacaoEstrito(selCong.value, 'cong-1');
 
@@ -2397,7 +2440,7 @@
       }
       renderizarUsuarios();
       await persistirNoSupabase();
-      mostrarToast('Permissões do usuário atualizadas!');
+      mostrarToast('Permissões e dados do usuário atualizados!');
     }
 
     async function excluirUsuario(userId) {
@@ -2412,6 +2455,9 @@
         return;
       }
       estadoSistema.usuarios = (estadoSistema.usuarios || []).filter(u => String(u.id) !== String(userId));
+      if (document.getElementById('edit-usr-id').value === String(userId)) {
+        cancelarEdicaoUsuarioForm();
+      }
       renderizarUsuarios();
       await persistirNoSupabase();
       mostrarToast('Usuário removido.');
@@ -2423,15 +2469,18 @@
       const congs = estadoSistema.congregacoes || [];
       tbody.innerHTML = (estadoSistema.usuarios || []).map(u => {
         const perfilAtual = normalizarPerfilUsuario(u.perfil);
-        const ehGeral = perfilAtual === 'PASTOR_GERAL';
-        const opcoesCong = ehGeral
-          ? '<option value="TODAS" selected>Todas as Congregações (Geral)</option>'
+        const semVinculo = perfilAtual === 'PASTOR_GERAL' || perfilAtual === 'ADMIN';
+        const opcoesCong = semVinculo
+          ? '<option value="TODAS" selected>Sem vínculo (Acesso Geral)</option>'
           : congs.map(c => `<option value="${escaparHTML(c.id)}" ${c.id === u.congregacaoId ? 'selected' : ''}>${escaparHTML(c.nome)}</option>`).join('');
 
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-bold text-slate-900">${escaparHTML(u.nome)}</td>
             <td class="py-2.5 px-3 text-slate-700">${escaparHTML(u.username)}</td>
+            <td class="py-2.5 px-3">
+              <input id="edit-usr-tel-${escaparHTML(u.id)}" type="text" value="${escaparHTML(u.telefone || '')}" placeholder="-" class="w-32 rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white">
+            </td>
             <td class="py-2.5 px-3">
               <select id="edit-usr-perfil-${escaparHTML(u.id)}" onchange="aoAlterarPerfilTabelaUsuario('${escaparHTML(u.id)}')" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold bg-white">
                 <option value="TESOUREIRO" ${perfilAtual === 'TESOUREIRO' ? 'selected' : ''}>Tesoureiro(a)</option>
@@ -2441,11 +2490,12 @@
               </select>
             </td>
             <td class="py-2.5 px-3">
-              <select id="edit-usr-cong-${escaparHTML(u.id)}" ${ehGeral ? 'disabled' : ''} class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold bg-white">
+              <select id="edit-usr-cong-${escaparHTML(u.id)}" ${semVinculo ? 'disabled' : ''} class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold bg-white">
                 ${opcoesCong}
               </select>
             </td>
-            <td class="py-2.5 px-3 text-right space-x-1.5">
+            <td class="py-2.5 px-3 text-right space-x-1">
+              <button type="button" onclick="editarUsuarioNoFormulario('${escaparHTML(u.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px]">Editar</button>
               <button type="button" onclick="salvarEdicaoUsuario('${escaparHTML(u.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">Salvar</button>
               ${String(u.username || '').toLowerCase() === 'admin'
                 ? ''
@@ -2462,16 +2512,55 @@
         mostrarToast('Ação restrita ao Administrador.', 'erro');
         return;
       }
+      const idEditando = document.getElementById('edit-usr-id').value.trim();
       const nome = document.getElementById('novo-usr-nome').value.trim();
       const username = document.getElementById('novo-usr-login').value.trim();
+      const telefone = higienizarTextoUTF8(document.getElementById('novo-usr-telefone').value);
       const senhaHash = document.getElementById('novo-usr-senha').value;
       const perfil = normalizarPerfilUsuario(document.getElementById('novo-usr-perfil').value);
       const congSelect = document.getElementById('novo-usr-congregacao');
-      const congregacaoId = perfil === 'PASTOR_GERAL'
+      const congregacaoId = (perfil === 'PASTOR_GERAL' || perfil === 'ADMIN')
         ? ''
         : normalizarIdCongregacaoEstrito(congSelect ? congSelect.value : 'cong-1', 'cong-1');
 
-      if (!nome || !username || !senhaHash) return;
+      if (!nome || !username) return;
+
+      if (idEditando) {
+        const existente = (estadoSistema.usuarios || []).find(u => String(u.id) === idEditando);
+        if (!existente) return;
+        if ((estadoSistema.usuarios || []).some(u => String(u.id) !== idEditando && String(u.username || '').trim().toLowerCase() === username.toLowerCase())) {
+          mostrarToast('Já existe outro usuário cadastrado com este login.', 'erro');
+          return;
+        }
+        if (String(existente.username || '').toLowerCase() === 'admin' && perfil !== 'ADMIN') {
+          mostrarToast('O usuário principal admin deve permanecer como Administrador.', 'erro');
+          return;
+        }
+        existente.nome = nome;
+        existente.username = username;
+        existente.telefone = telefone;
+        existente.perfil = perfil;
+        existente.congregacaoId = congregacaoId;
+        if (senhaHash && senhaHash.trim()) {
+          existente.senhaHash = senhaHash;
+        }
+        if (usuarioLogado && String(usuarioLogado.id) === String(existente.id)) {
+          usuarioLogado.nome = existente.nome;
+          usuarioLogado.username = existente.username;
+          usuarioLogado.telefone = existente.telefone;
+          usuarioLogado.perfil = existente.perfil;
+          usuarioLogado.congregacaoId = existente.congregacaoId;
+          window.__gvcStorageSet('session', STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
+          iniciarSessaoAplicacao();
+        }
+        cancelarEdicaoUsuarioForm();
+        renderizarUsuarios();
+        await persistirNoSupabase();
+        mostrarToast(`Usuário ${nome} atualizado com sucesso!`);
+        return;
+      }
+
+      if (!senhaHash) return;
       if ((estadoSistema.usuarios || []).some(u => String(u.username || '').trim().toLowerCase() === username.toLowerCase())) {
         mostrarToast('Já existe um usuário cadastrado com este login.', 'erro');
         return;
@@ -2481,15 +2570,13 @@
         id: `usr-${Date.now()}`,
         nome,
         username,
+        telefone,
         perfil,
         congregacaoId,
         senhaHash,
         ativo: true
       });
-      document.getElementById('novo-usr-nome').value = '';
-      document.getElementById('novo-usr-login').value = '';
-      document.getElementById('novo-usr-senha').value = '';
-      atualizarSelectCongregacaoCadastroUsuario();
+      cancelarEdicaoUsuarioForm();
       renderizarUsuarios();
       await persistirNoSupabase();
       mostrarToast(`Usuário ${nome} (${LABELS_PERFIS[perfil]}) criado com sucesso!`);
@@ -2702,15 +2789,19 @@
           const rowsUsr = await resUsr.json();
           if (Array.isArray(rowsUsr) && rowsUsr.length > 0) {
             const mapU = new Map((estadoSistema.usuarios || []).map(u => [u.id, u]));
-            rowsUsr.forEach(u => mapU.set(String(u.id), {
-              id: String(u.id),
-              nome: higienizarTextoUTF8(u.nome || u.username || ''),
-              username: String(u.username || '').trim(),
-              perfil: normalizarPerfilUsuario(u.perfil),
-              congregacaoId: u.congregacao_id || u.congregacaoId || 'cong-1',
-              senhaHash: u.senha_hash || u.senhaHash || '',
-              ativo: u.ativo !== false
-            }));
+            rowsUsr.forEach(u => {
+              const pNorm = normalizarPerfilUsuario(u.perfil);
+              mapU.set(String(u.id), {
+                id: String(u.id),
+                nome: higienizarTextoUTF8(u.nome || u.username || ''),
+                username: String(u.username || '').trim(),
+                telefone: higienizarTextoUTF8(u.telefone || u.whatsapp || ''),
+                perfil: pNorm,
+                congregacaoId: (pNorm === 'PASTOR_GERAL' || pNorm === 'ADMIN') ? '' : (u.congregacao_id || u.congregacaoId || 'cong-1'),
+                senhaHash: u.senha_hash || u.senhaHash || '',
+                ativo: u.ativo !== false
+              });
+            });
             estadoSistema.usuarios = Array.from(mapU.values());
           }
         }
