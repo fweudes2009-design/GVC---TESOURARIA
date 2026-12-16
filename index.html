@@ -641,21 +641,22 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Categoria</label>
-          <input type="text" id="lanc-categoria" list="lista-categorias-sugeridas" required placeholder="Ex: Dizimos, Ofertas Voluntárias (Domingo), Água..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-          <datalist id="lista-categorias-sugeridas">
-            <option value="Dizimos">
-            <option value="Ofertas Voluntárias (Domingo)">
-            <option value="Ofertas Voluntárias (Células)">
-            <option value="Aluguel do Prédio">
-            <option value="Energia Elétrica">
-            <option value="Água">
-            <option value="Internet">
-            <option value="Manutenção Predial">
-            <option value="Reparo Piscina">
-            <option value="Inscrição Conferência">
-            <option value="Casa de Milagres">
-            <option value="Certificado Bastismo">
-          </datalist>
+          <select id="lanc-categoria-select" onchange="aoAlterarCategoriaSelectLancamento()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold bg-white">
+            <option value="Dizimos">Dizimos</option>
+            <option value="Ofertas Voluntárias (Domingo)">Ofertas Voluntárias (Domingo)</option>
+            <option value="Ofertas Voluntárias (Células)">Ofertas Voluntárias (Células)</option>
+            <option value="Aluguel do Prédio">Aluguel do Prédio</option>
+            <option value="Energia Elétrica">Energia Elétrica</option>
+            <option value="Água">Água</option>
+            <option value="Internet">Internet</option>
+            <option value="Manutenção Predial">Manutenção Predial</option>
+            <option value="Reparo Piscina">Reparo Piscina</option>
+            <option value="Inscrição Conferência">Inscrição Conferência</option>
+            <option value="Casa de Milagres">Casa de Milagres</option>
+            <option value="Certificado Bastismo">Certificado Bastismo</option>
+            <option value="OUTROS">Outros (Digitar categoria personalizada)</option>
+          </select>
+          <input type="text" id="lanc-categoria" placeholder="Digite o nome da nova entrada ou saída..." class="hidden w-full rounded-xl border border-emerald-400 bg-emerald-50/30 px-3 py-2 text-sm font-semibold mt-2">
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Membro / Descrição (Opcional)</label>
@@ -1870,51 +1871,46 @@
 
       // Remove lançamentos anteriores de dízimo deste membro nesta competência e grava o valor atualizado
       estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => {
-        const mesmoContexto = normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-          Number(l.ano) === ano &&
-          Number(l.mes) === mes &&
-          normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
-          gerarChaveCanonica(l.categoria).startsWith('dizimo') &&
-          gerarChaveCanonica(l.membro_nome || l.descricao || '') === canonNome;
-        return !mesmoContexto;
+        const mesmaCong = normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId;
+        const mesmaComp = Number(l.ano) === ano && Number(l.mes) === mes;
+        const ehEntrada = normalizarTipoLancamento(l.tipo) === 'ENTRADA';
+        const mesmoMembro = gerarChaveCanonica(l.membro_nome || l.descricao || '') === canonNome;
+        return !(mesmaCong && mesmaComp && ehEntrada && mesmoMembro);
       });
 
       if (novoValor > 0) {
-        const dia = '01';
-        const dataIso = `${ano}-${String(mes).padStart(2, '0')}-${dia}`;
         estadoSistema.lancamentos.push({
           id: `lanc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           congregacaoId: congId,
           ano,
           mes,
-          data: dataIso,
+          data: `${ano}-${String(mes).padStart(2, '0')}-01`,
           tipo: 'ENTRADA',
           categoria: 'Dizimos',
-          descricao: nomeMembro,
-          membro_nome: nomeMembro,
+          descricao: higienizarTextoUTF8(nomeMembro),
+          membro_nome: higienizarTextoUTF8(nomeMembro),
           valor: novoValor
         });
       }
 
-      renderizarMembros();
       renderizarBalanceteOficial();
+      renderizarMembros();
       await persistirNoSupabase();
-      mostrarToast(`Dízimo de ${nomeMembro} atualizado!`);
+      mostrarToast(`Valor de ${nomeMembro} atualizado com sucesso!`);
     }
 
     function exportarMembrosCompetenciaCSV() {
       const congId = obterCongregacaoIsoladaAtual();
       const mes = Number(estadoSistema.mesSelecionado || 11);
       const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const lancs = (estadoSistema.lancamentos || []).filter(
+      const itens = (estadoSistema.lancamentos || []).filter(
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.ano) === ano &&
-             Number(l.mes) === mes &&
+             Number(l.mes) === mes && Number(l.ano) === ano &&
              normalizarTipoLancamento(l.tipo) === 'ENTRADA'
       );
-      const linhas = ['Membro_Origem;Categoria;Data;Valor'];
-      for (const l of lancs) {
-        linhas.push(`"${String(l.membro_nome || l.descricao || '').replace(/"/g, '""')}";"${String(l.categoria || '').replace(/"/g, '""')}";${l.data || ''};${formatarMoeda(l.valor)}`);
+      const linhas = ['Competencia;Categoria;Membro_Descricao;Valor'];
+      for (const l of itens) {
+        linhas.push(`${MESES_NOMES[mes] || mes}/${ano};"${String(l.categoria || '').replace(/"/g, '""')}";"${String(l.membro_nome || l.descricao || '').replace(/"/g, '""')}";${formatarMoeda(l.valor)}`);
       }
       const blob = new Blob(['\uFEFF' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1925,6 +1921,36 @@
       URL.revokeObjectURL(url);
     }
 
+    const CATEGORIAS_PADRAO_LANCAMENTO = [
+      'Dizimos',
+      'Ofertas Voluntárias (Domingo)',
+      'Ofertas Voluntárias (Células)',
+      'Aluguel do Prédio',
+      'Energia Elétrica',
+      'Água',
+      'Internet',
+      'Manutenção Predial',
+      'Reparo Piscina',
+      'Inscrição Conferência',
+      'Casa de Milagres',
+      'Certificado Bastismo'
+    ];
+
+    function aoAlterarCategoriaSelectLancamento() {
+      const sel = document.getElementById('lanc-categoria-select');
+      const inputCustom = document.getElementById('lanc-categoria');
+      if (!sel || !inputCustom) return;
+      if (sel.value === 'OUTROS') {
+        inputCustom.classList.remove('hidden');
+        inputCustom.required = true;
+        inputCustom.focus();
+      } else {
+        inputCustom.classList.add('hidden');
+        inputCustom.required = false;
+        inputCustom.value = sel.value;
+      }
+    }
+
     function abrirModalLancamento(tipoPadrao = 'ENTRADA') {
       if (verificarBloqueioCompetenciaFechada()) return;
       document.getElementById('lanc-id').value = '';
@@ -1933,7 +1959,13 @@
       const ano = Number(estadoSistema.anoSelecionado || 2026);
       const mes = String(estadoSistema.mesSelecionado || 11).padStart(2, '0');
       document.getElementById('lanc-data').value = `${ano}-${mes}-01`;
-      document.getElementById('lanc-categoria').value = '';
+      const selCat = document.getElementById('lanc-categoria-select');
+      const inputCat = document.getElementById('lanc-categoria');
+      if (selCat && inputCat) {
+        selCat.value = tipoPadrao === 'SAIDA' ? 'OUTROS' : 'Dizimos';
+        inputCat.value = tipoPadrao === 'SAIDA' ? '' : 'Dizimos';
+        aoAlterarCategoriaSelectLancamento();
+      }
       document.getElementById('lanc-descricao').value = '';
       document.getElementById('lanc-valor').value = '';
       document.getElementById('modal-lancamento').classList.remove('hidden');
@@ -1952,7 +1984,23 @@
       document.getElementById('titulo-modal-lancamento').textContent = 'Editar Lançamento';
       document.getElementById('lanc-tipo').value = normalizarTipoLancamento(item.tipo);
       document.getElementById('lanc-data').value = item.data || '';
-      document.getElementById('lanc-categoria').value = item.categoria || '';
+      const selCat = document.getElementById('lanc-categoria-select');
+      const inputCat = document.getElementById('lanc-categoria');
+      const catAtual = higienizarTextoUTF8(item.categoria || '');
+      const catCorrespondente = CATEGORIAS_PADRAO_LANCAMENTO.find(c => gerarChaveCanonica(c) === gerarChaveCanonica(catAtual));
+      if (selCat && inputCat) {
+        if (catCorrespondente) {
+          selCat.value = catCorrespondente;
+          inputCat.value = catCorrespondente;
+          inputCat.classList.add('hidden');
+          inputCat.required = false;
+        } else {
+          selCat.value = 'OUTROS';
+          inputCat.value = catAtual;
+          inputCat.classList.remove('hidden');
+          inputCat.required = true;
+        }
+      }
       document.getElementById('lanc-descricao').value = item.membro_nome || item.descricao || '';
       document.getElementById('lanc-valor').value = formatarMoeda(item.valor);
       document.getElementById('modal-lancamento').classList.remove('hidden');
@@ -1973,7 +2021,11 @@
       const idExistente = document.getElementById('lanc-id').value.trim();
       const tipo = normalizarTipoLancamento(document.getElementById('lanc-tipo').value);
       const data = document.getElementById('lanc-data').value.trim();
-      const categoria = higienizarTextoUTF8(document.getElementById('lanc-categoria').value);
+      const selCat = document.getElementById('lanc-categoria-select');
+      const rawCategoria = (selCat && selCat.value !== 'OUTROS')
+        ? selCat.value
+        : document.getElementById('lanc-categoria').value;
+      const categoria = higienizarTextoUTF8(rawCategoria);
       const descricao = higienizarTextoUTF8(document.getElementById('lanc-descricao').value);
       const valor = normalizarValorPositivo(document.getElementById('lanc-valor').value);
       if (!categoria || valor <= 0) {
