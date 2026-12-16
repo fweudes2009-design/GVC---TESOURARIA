@@ -339,6 +339,9 @@
             <button type="button" id="btn-calcular-supervisao" onclick="calcularELancarDizimoSupervisao()" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold">
               Calcular 10% Supervisão GVC
             </button>
+            <button type="button" id="btn-saldo-anterior" onclick="calcularELancarSaldoAnteriorAutomatico()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-extrabold">
+              Calcular Saldo Anterior
+            </button>
             <button type="button" id="btn-nova-entrada" onclick="abrirModalLancamento('ENTRADA')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
               + Nova Entrada
             </button>
@@ -724,7 +727,8 @@
       <form onsubmit="salvarSaldoAnteriorForm(event)" class="space-y-4 mt-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Valor do Saldo Anterior (R$)</label>
-          <input type="text" id="input-saldo-anterior" required placeholder="0,00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+          <input type="text" id="input-saldo-anterior" required placeholder="Ex: 500,00 ou -150,00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold">
+          <p class="text-[11px] text-slate-500 mt-1">Informe positivo para saldo credor ou com sinal de menos (<strong>-</strong>) para saldo negativo.</p>
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="fecharModalSaldoAnterior()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Cancelar</button>
@@ -1004,7 +1008,9 @@
              Number(l.mes) === Number(mes) &&
              ehLancamentoSaldoAnterior(l)
       );
-      return lancSaldo ? normalizarValorPositivo(lancSaldo.valor) : 0;
+      if (!lancSaldo) return 0;
+      const val = normalizarValorPositivo(lancSaldo.valor);
+      return normalizarTipoLancamento(lancSaldo.tipo) === 'SAIDA' ? -val : val;
     }
 
     function abrirModalEsqueciSenha() {
@@ -1017,16 +1023,73 @@
       if (modal) modal.classList.add('hidden');
     }
 
-    function abrirModalSaldoAnterior() {
+    function calcularSaldoFinalCompetencia(congId, ano, mes, profundidade = 0) {
+      if (profundidade > 24) return 0;
+      const chave = obterChaveCompetencia(congId, ano, mes);
+      let saldoAnt = 0;
+
+      if (estadoSistema.saldosAnterioresPorCompetencia && Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chave)) {
+        saldoAnt = Number(estadoSistema.saldosAnterioresPorCompetencia[chave]) || 0;
+      } else {
+        const lancSaldo = (estadoSistema.lancamentos || []).find(
+          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+               Number(l.ano) === Number(ano) &&
+               Number(l.mes) === Number(mes) &&
+               ehLancamentoSaldoAnterior(l)
+        );
+        if (lancSaldo) {
+          const v = normalizarValorPositivo(lancSaldo.valor);
+          saldoAnt = normalizarTipoLancamento(lancSaldo.tipo) === 'SAIDA' ? -v : v;
+        }
+      }
+
+      const lancsMes = (estadoSistema.lancamentos || []).filter(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === Number(ano) &&
+             Number(l.mes) === Number(mes) &&
+             !ehLancamentoSaldoAnterior(l)
+      );
+
+      let entradas = saldoAnt > 0 ? saldoAnt : 0;
+      let saidas = saldoAnt < 0 ? Math.abs(saldoAnt) : 0;
+
+      for (const l of lancsMes) {
+        const v = normalizarValorPositivo(l.valor);
+        if (normalizarTipoLancamento(l.tipo) === 'ENTRADA') {
+          entradas = Number((entradas + v).toFixed(2));
+        } else {
+          saidas = Number((saidas + v).toFixed(2));
+        }
+      }
+
+      return Number((entradas - saidas).toFixed(2));
+    }
+
+    async function calcularELancarSaldoAnteriorAutomatico() {
       if (verificarBloqueioCompetenciaFechada()) return;
       const congId = obterCongregacaoIsoladaAtual();
       const ano = Number(estadoSistema.anoSelecionado || 2026);
       const mes = Number(estadoSistema.mesSelecionado || 11);
-      const valorAtual = obterSaldoAnteriorCompetencia(congId, ano, mes);
-      const input = document.getElementById('input-saldo-anterior');
-      if (input) input.value = formatarMoeda(valorAtual);
-      const modal = document.getElementById('modal-saldo-anterior');
-      if (modal) modal.classList.remove('hidden');
+
+      const mesAnterior = mes === 1 ? 12 : mes - 1;
+      const anoAnterior = mes === 1 ? ano - 1 : ano;
+
+      const saldoCalculado = calcularSaldoFinalCompetencia(congId, anoAnterior, mesAnterior);
+      const chaveAtual = obterChaveCompetencia(congId, ano, mes);
+
+      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
+      estadoSistema.saldosAnterioresPorCompetencia[chaveAtual] = saldoCalculado;
+
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+
+      const nomeAnterior = `${MESES_NOMES[mesAnterior] || mesAnterior}/${anoAnterior}`;
+      const sinal = saldoCalculado < 0 ? '-' : '';
+      mostrarToast(`Saldo anterior de ${nomeAnterior} calculado automaticamente: ${sinal}R$ ${formatarMoeda(Math.abs(saldoCalculado))}!`);
+    }
+
+    function abrirModalSaldoAnterior() {
+      calcularELancarSaldoAnteriorAutomatico();
     }
 
     function fecharModalConfigBanco() {
@@ -1302,7 +1365,9 @@
 
       const linhas = [];
 
-      // Linha de Saldo Anterior
+      // Linha de Saldo Anterior (suporta positivo como Entrada e negativo como Saída/Dedução)
+      const saldoAnteriorPositivo = saldoAnterior > 0 ? saldoAnterior : 0;
+      const saldoAnteriorNegativo = saldoAnterior < 0 ? Math.abs(saldoAnterior) : 0;
       linhas.push(`
         <tr class="bg-slate-50/70">
           <td class="font-bold text-slate-900">
@@ -1311,14 +1376,13 @@
               ${bloquearEdicao ? '' : `<button type="button" onclick="abrirModalSaldoAnterior()" class="no-print text-[10px] font-extrabold text-indigo-700 hover:underline">Editar Saldo</button>`}
             </div>
           </td>
-          <td class="text-right font-bold text-slate-900">${saldoAnterior > 0 ? formatarMoeda(saldoAnterior) : ''}</td>
-          <td class="text-right"></td>
-          <td class="text-right font-bold text-slate-900">${saldoAnterior > 0 ? formatarMoeda(saldoAnterior) : ''}</td>
+          <td class="text-right font-bold text-slate-900">${saldoAnteriorPositivo > 0 ? formatarMoeda(saldoAnteriorPositivo) : ''}</td>
+          <td class="text-right font-bold text-rose-600">${saldoAnteriorNegativo > 0 ? formatarMoeda(saldoAnteriorNegativo) : ''}</td>
+          <td class="text-right font-bold ${saldoAnterior < 0 ? 'text-rose-600' : 'text-slate-900'}">${saldoAnterior !== 0 ? formatarMoeda(saldoAnterior) : ''}</td>
         </tr>
       `);
 
-      let totalEntradas = saldoAnterior;
-
+      let totalEntradas = saldoAnteriorPositivo;
       if (totalDizimos > 0) {
         totalEntradas = Number((totalEntradas + totalDizimos).toFixed(2));
         linhas.push(`
@@ -1355,7 +1419,7 @@
         `);
       }
 
-      let totalSaidas = 0;
+      let totalSaidas = saldoAnteriorNegativo;
       for (const s of listaSaidas) {
         const val = normalizarValorPositivo(s.valor);
         totalSaidas = Number((totalSaidas + val).toFixed(2));
@@ -1770,7 +1834,7 @@
         }
       }
 
-      const idsBotoesEdicao = ['btn-nova-entrada', 'btn-nova-saida', 'btn-calcular-supervisao'];
+      const idsBotoesEdicao = ['btn-nova-entrada', 'btn-nova-saida', 'btn-calcular-supervisao', 'btn-saldo-anterior'];
       for (const idBtn of idsBotoesEdicao) {
         const el = document.getElementById(idBtn);
         if (!el) continue;
@@ -2715,7 +2779,7 @@
       const ano = Number(estadoSistema.anoSelecionado || 2026);
       const mes = Number(estadoSistema.mesSelecionado || 11);
       const chave = obterChaveCompetencia(congId, ano, mes);
-      const valor = normalizarValorPositivo(document.getElementById('input-saldo-anterior')?.value || '0');
+      const valor = Number(parseMoeda(document.getElementById('input-saldo-anterior')?.value || '0').toFixed(2));
 
       if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
       estadoSistema.saldosAnterioresPorCompetencia[chave] = valor;
@@ -2723,7 +2787,7 @@
       fecharModalSaldoAnterior();
       renderizarBalanceteOficial();
       await persistirNoSupabase();
-      mostrarToast('Saldo anterior atualizado!');
+      mostrarToast(`Saldo anterior (${valor < 0 ? '-' : ''}R$ ${formatarMoeda(Math.abs(valor))}) atualizado!`);
     }
 
     async function persistirNoSupabase() {
