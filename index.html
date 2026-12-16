@@ -260,7 +260,7 @@
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
       <!-- SEÇÃO 1: BALANCETE -->
       <section id="sec-balancete" class="space-y-5">
-        <!-- CONTROLES DE FILTRO E PRESTAÇÃO DE CONTAS MENSAL (SEM DUPLICAÇÕES) -->
+        <!-- CONTROLES DE FILTRO E PRESTAÇÃO DE CONTAS MENSAL -->
         <div class="no-print bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-end justify-between gap-4">
           <div class="flex flex-wrap items-end gap-3">
             <div>
@@ -320,11 +320,11 @@
         <!-- BANNER DE STATUS DE FECHAMENTO DA COMPETÊNCIA -->
         <div id="banner-status-fechamento" class="hidden no-print rounded-2xl px-4 py-3 bg-amber-50 border border-amber-300 text-amber-950 flex items-center justify-between gap-3">
           <div id="texto-status-fechamento" class="text-xs font-extrabold">
-            🔒 RELATÓRIO FECHADO PARA ESTA COMPETÊNCIA — Alterações, exclusões e novos lançamentos estão bloqueados. Clique em "Abrir para Editar" caso precise ajustar algum registro.
+            🔒 RELATÓRIO FECHADO PARA ESTA COMPETÊNCIA — Alterações, exclusões e novos lançamentos estão bloqueados.
           </div>
         </div>
 
-        <!-- PAINEL CONSOLIDADO DÍZIMO SUPERVISÃO GVC (EXCLUSIVO PASTOR GERAL) -->
+        <!-- PAINEL CONSOLIDADO DÍZIMO SUPERVISÃO GVC (EXCLUSIVO PASTOR GERAL / ADMIN) -->
         <div id="painel-supervisao-pastor-geral" class="hidden no-print bg-white rounded-2xl p-5 shadow-sm border border-indigo-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
@@ -349,7 +349,7 @@
           </div>
         </div>
 
-        <!-- PAINEL CONSOLIDADO EXCLUSIVO DO TESOUREIRO (USUÁRIO COMUM) -->
+        <!-- PAINEL CONSOLIDADO EXCLUSIVO DO TESOUREIRO -->
         <div id="painel-consolidado-tesoureiro" class="hidden no-print bg-white rounded-2xl p-5 shadow-sm border border-amber-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
@@ -377,7 +377,7 @@
           </div>
         </div>
 
-        <!-- FOLHA OFICIAL DO BALANCETE (FORMATAÇÃO EXATA CONFORME ANEXO) -->
+        <!-- FOLHA OFICIAL DO BALANCETE -->
         <div class="folha-balancete rounded-xl p-5 sm:p-8 max-w-4xl mx-auto">
           <div class="flex items-center justify-between gap-4 pb-5 mb-4">
             <div class="flex flex-col items-center">
@@ -391,6 +391,7 @@
             <div class="flex-1 text-center pr-8">
               <h2 id="titulo-unidade-folha" class="text-lg sm:text-xl font-extrabold text-slate-950 uppercase">GVC EMBU (SÃO PAULO / SP)</h2>
               <p id="subtitulo-competencia-folha" class="text-sm font-bold text-slate-900 mt-0.5">Balancete (NOVEMBRO / 2026)</p>
+              <p id="info-lideranca-folha" class="hidden text-[11px] font-semibold text-slate-600 mt-1"></p>
               <span id="selo-relatorio-fechado-folha" class="hidden no-print inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-extrabold text-amber-900 uppercase">Relatório Fechado</span>
               <p id="responsavel-fechamento-folha" class="hidden text-[11px] font-bold text-slate-700 mt-1"></p>
             </div>
@@ -545,11 +546,11 @@
         </div>
       </section>
 
-      <!-- SEÇÃO 3: CONGREGAÇÕES (EXCLUSIVO ADMIN) -->
+      <!-- SEÇÃO 3: CONGREGAÇÕES (ADMIN EDITA / PASTOR GERAL VISUALIZA) -->
       <section id="sec-congregacoes" class="hidden space-y-5">
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
           <h2 class="text-base font-extrabold text-slate-900">Congregações Cadastradas</h2>
-          <p class="text-xs text-slate-500">Gerenciamento de unidades e igrejas vinculadas ao sistema GVC</p>
+          <p class="text-xs text-slate-500">Unidades, pastores dirigentes, tesoureiros responsáveis e telefones de contato</p>
           <form id="form-congregacao" onsubmit="cadastrarCongregacaoForm(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mt-4">
             <input type="hidden" id="edit-cong-id" value="">
             <input type="text" id="nova-cong-nome" required placeholder="Nome da Congregação" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
@@ -1049,7 +1050,6 @@
           }
         }
       } catch (e) {}
-      // Remove barra final e eventual sufixo /rest/v1 para evitar URL duplicada
       url = url.replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
       return { url, key };
     }
@@ -1107,54 +1107,15 @@
       }
       if (!validarAcessoCongregacao(congId)) return true;
       if (competenciaEstaFechada(congId, ano, mes)) {
-        mostrarToast(`O relatório de ${MESES_NOMES[Number(mes)] || mes}/${ano} está fechado. Clique em "Abrir para Editar" para fazer alterações.`, 'erro');
+        mostrarToast(`O relatório de ${MESES_NOMES[Number(mes)] || mes}/${ano} está fechado.`, 'erro');
         return true;
       }
       return false;
     }
 
-    async function alternarFechamentoCompetencia() {
-      if (!usuarioPodeAlterarDados()) {
-        mostrarToast('Perfil Pastor Geral possui acesso somente de visualização.', 'erro');
-        return;
-      }
-      const congId = obterCongregacaoIsoladaAtual();
-      if (!validarAcessoCongregacao(congId)) return;
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const chave = obterChaveCompetencia(congId, ano, mes);
-      if (!estadoSistema.competenciasFechadas) estadoSistema.competenciasFechadas = {};
-      if (!estadoSistema.detalhesFechamentoCompetencias) estadoSistema.detalhesFechamentoCompetencias = {};
-
-      const estavaFechada = Boolean(estadoSistema.competenciasFechadas[chave]);
-      if (estavaFechada) {
-        delete estadoSistema.competenciasFechadas[chave];
-        delete estadoSistema.detalhesFechamentoCompetencias[chave];
-      } else {
-        estadoSistema.competenciasFechadas[chave] = true;
-        estadoSistema.detalhesFechamentoCompetencias[chave] = {
-          usuarioNome: usuarioLogado ? usuarioLogado.nome : 'Usuário',
-          usuarioLogin: usuarioLogado ? usuarioLogado.username : '',
-          usuarioPerfil: usuarioLogado ? (LABELS_PERFIS[normalizarPerfilUsuario(usuarioLogado.perfil)] || usuarioLogado.perfil) : '',
-          dataHora: new Date().toLocaleString('pt-BR')
-        };
-      }
-
-      atualizarInterfaceFechamentoCompetencia();
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      await persistirNoSupabase();
-      mostrarToast(
-        estavaFechada
-          ? `Relatório de ${MESES_NOMES[mes]}/${ano} reaberto para edição.`
-          : `Relatório de ${MESES_NOMES[mes]}/${ano} fechado e bloqueado com sucesso!`
-      );
-    }
-
     function atualizarInterfaceFechamentoCompetencia() {
       const { fechada, detalhe } = obterInfoFechamentoCompetencia();
       const somenteLeitura = ehPerfilPastorGeral();
-      const btnFecharAbrir = document.getElementById('btn-fechar-abrir-relatorio');
       const bannerFechado = document.getElementById('banner-status-fechamento');
       const textoFechado = document.getElementById('texto-status-fechamento');
       const seloFolha = document.getElementById('selo-relatorio-fechado-folha');
@@ -1163,18 +1124,6 @@
       const textoResponsavel = detalhe && detalhe.usuarioNome
         ? `Fechado por: ${detalhe.usuarioNome}${detalhe.usuarioPerfil ? ` (${detalhe.usuarioPerfil})` : ''}${detalhe.dataHora ? ` em ${detalhe.dataHora}` : ''}`
         : 'Fechado por: Responsável da Tesouraria';
-
-      if (btnFecharAbrir) {
-        if (somenteLeitura) {
-          btnFecharAbrir.classList.add('hidden');
-        } else {
-          btnFecharAbrir.classList.remove('hidden');
-          btnFecharAbrir.textContent = fechada ? 'Abrir para Editar' : 'Fechar Relatório';
-          btnFecharAbrir.className = fechada
-            ? 'px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold'
-            : 'px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold';
-        }
-      }
 
       if (bannerFechado) bannerFechado.classList.toggle('hidden', !fechada);
       if (textoFechado && fechada) {
@@ -1186,13 +1135,7 @@
         respFolha.textContent = fechada ? textoResponsavel : '';
       }
 
-      const idsBotoesEdicao = [
-        'btn-definir-saldo-anterior',
-        'btn-calcular-supervisao',
-        'btn-transportar-saldo',
-        'btn-nova-entrada',
-        'btn-nova-saida'
-      ];
+      const idsBotoesEdicao = ['btn-nova-entrada', 'btn-nova-saida'];
       for (const idBtn of idsBotoesEdicao) {
         const el = document.getElementById(idBtn);
         if (!el) continue;
@@ -1200,12 +1143,12 @@
           el.classList.add('hidden');
           continue;
         }
+        el.classList.remove('hidden');
         el.disabled = fechada;
         el.classList.toggle('opacity-50', fechada);
         el.classList.toggle('cursor-not-allowed', fechada);
       }
 
-      // Botões Excel / CSV e Imprimir / PDF sempre habilitados para todos os perfis (inclusive Pastor Geral)
       const btnCsv = document.getElementById('btn-exportar-csv');
       const btnPdf = document.getElementById('btn-imprimir-pdf');
       for (const btnExp of [btnCsv, btnPdf]) {
@@ -1290,48 +1233,6 @@
       if (!painel.classList.contains('hidden')) {
         renderizarConsolidadoTesoureiro();
       }
-    }
-
-    async function transportarSaldoProximoMes() {
-      if (!usuarioPodeAlterarDados()) {
-        mostrarToast('Perfil Pastor Geral possui acesso somente de visualização.', 'erro');
-        return;
-      }
-      const congId = obterCongregacaoIsoladaAtual();
-      if (!validarAcessoCongregacao(congId)) return;
-      const mesAtual = Number(estadoSistema.mesSelecionado || 11);
-      const anoAtual = Number(estadoSistema.anoSelecionado || 2026);
-      const proximoMes = mesAtual === 12 ? 1 : mesAtual + 1;
-      const proximoAno = mesAtual === 12 ? anoAtual + 1 : anoAtual;
-
-      if (verificarBloqueioCompetenciaFechada(congId, proximoAno, proximoMes)) return;
-
-      const saldoAnterior = obterSaldoAnteriorCompetencia(congId, anoAtual, mesAtual);
-      const itensCompetencia = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.mes) === mesAtual &&
-             Number(l.ano) === anoAtual &&
-             !ehLancamentoSaldoAnterior(l)
-      );
-
-      let saldoCorrente = saldoAnterior;
-      for (const item of itensCompetencia) {
-        const val = normalizarValorPositivo(item.valor);
-        if (normalizarTipoLancamento(item.tipo) === 'ENTRADA') {
-          saldoCorrente = Number((saldoCorrente + val).toFixed(2));
-        } else {
-          saldoCorrente = Number((saldoCorrente - val).toFixed(2));
-        }
-      }
-
-      const chaveDestino = obterChaveCompetencia(congId, proximoAno, proximoMes);
-      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
-      if (!estadoSistema.saldosAnterioresAtivosPorCompetencia) estadoSistema.saldosAnterioresAtivosPorCompetencia = {};
-      estadoSistema.saldosAnterioresPorCompetencia[chaveDestino] = saldoCorrente;
-      estadoSistema.saldosAnterioresAtivosPorCompetencia[chaveDestino] = true;
-
-      await persistirNoSupabase();
-      mostrarToast(`Saldo de R$ ${formatarMoeda(saldoCorrente)} transportado para ${MESES_NOMES[proximoMes]}/${proximoAno}!`);
     }
 
     function imprimirBalanceteOficial() {
@@ -1448,10 +1349,18 @@
       const tabUsr = document.getElementById('tab-usuarios');
       const btnSupervisaoPg = document.getElementById('btn-consolidado-supervisao-pg');
       const btnConsolidadoTes = document.getElementById('btn-consolidado-tesoureiro');
+      const apenasAdmin = ehPerfilAdmin();
+      const podeVerCongregacoes = ehPerfilAdmin() || ehPerfilPastorGeral();
 
-      if (tabCong) tabCong.classList.toggle('hidden', !ehPerfilAdmin());
-      if (tabUsr) tabUsr.classList.toggle('hidden', !ehPerfilAdmin());
-      if (btnSupervisaoPg) btnSupervisaoPg.classList.toggle('hidden', !(ehPerfilPastorGeral() || ehPerfilAdmin()));
+      if (tabCong) {
+        tabCong.classList.toggle('hidden', !podeVerCongregacoes);
+        tabCong.style.display = podeVerCongregacoes ? '' : 'none';
+      }
+      if (tabUsr) {
+        tabUsr.classList.toggle('hidden', !apenasAdmin);
+        tabUsr.style.display = apenasAdmin ? '' : 'none';
+      }
+      if (btnSupervisaoPg) btnSupervisaoPg.classList.toggle('hidden', !(ehPerfilPastorGeral() || apenasAdmin));
       if (btnConsolidadoTes) btnConsolidadoTes.classList.toggle('hidden', ehPerfilPastorGeral());
 
       popularSelectCongregacoes();
@@ -1468,7 +1377,14 @@
     }
 
     function alternarAba(aba) {
+      if (aba === 'usuarios' && !ehPerfilAdmin()) {
+        aba = 'balancete';
+      }
+      if (aba === 'congregacoes' && !(ehPerfilAdmin() || ehPerfilPastorGeral())) {
+        aba = 'balancete';
+      }
       const abas = ['balancete', 'membros', 'congregacoes', 'usuarios'];
+      const podeVerCong = ehPerfilAdmin() || ehPerfilPastorGeral();
       for (const nome of abas) {
         const sec = document.getElementById(`sec-${nome}`);
         const btn = document.getElementById(`tab-${nome}`);
@@ -1478,6 +1394,14 @@
           btn.className = ativa
             ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white'
             : 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800';
+          if (nome === 'usuarios' && !ehPerfilAdmin()) {
+            btn.classList.add('hidden');
+            btn.style.display = 'none';
+          }
+          if (nome === 'congregacoes' && !podeVerCong) {
+            btn.classList.add('hidden');
+            btn.style.display = 'none';
+          }
         }
       }
       if (aba === 'balancete') renderizarBalanceteOficial();
@@ -1639,598 +1563,256 @@
 
       const tituloFolha = document.getElementById('titulo-unidade-folha');
       const subFolha = document.getElementById('subtitulo-competencia-folha');
+      const infoLiderancaFolha = document.getElementById('info-lideranca-folha');
       if (tituloFolha) tituloFolha.textContent = cong ? cong.nome : 'GVC EMBU (SÃO PAULO / SP)';
       if (subFolha) subFolha.textContent = `Balancete (${MESES_NOMES[mes] || 'NOVEMBRO'} / ${ano})`;
 
-      const saldoAnterior = obterSaldoAnteriorCompetencia(congId, ano, mes);
-      const itensCompetencia = (estadoSistema.lancamentos || []).filter(
+      if (infoLiderancaFolha) {
+        if (ehPerfilPastorGeral() && cong) {
+          const tesoureiros = (estadoSistema.usuarios || [])
+            .filter(u => normalizarPerfilUsuario(u.perfil) === 'TESOUREIRO' && normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === cong.id)
+            .map(u => u.nome)
+            .filter(Boolean);
+          const pastoresLocais = (estadoSistema.usuarios || [])
+            .filter(u => normalizarPerfilUsuario(u.perfil) === 'PASTOR_LOCAL' && normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === cong.id)
+            .map(u => u.nome)
+            .filter(Boolean);
+          const pastorExibir = [cong.pastor, ...pastoresLocais].filter((v, i, arr) => v && arr.indexOf(v) === i).join(', ') || '-';
+          const tesoureiroExibir = tesoureiros.join(', ') || '-';
+          const telExibir = cong.telefone || '-';
+          infoLiderancaFolha.textContent = `Pastor: ${pastorExibir} • Tesoureiro(a): ${tesoureiroExibir} • Tel: ${telExibir}`;
+          infoLiderancaFolha.classList.remove('hidden');
+        } else {
+          infoLiderancaFolha.classList.add('hidden');
+          infoLiderancaFolha.textContent = '';
+        }
+      }
+
+      const itensMes = (estadoSistema.lancamentos || []).filter(
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.mes) === mes && Number(l.ano) === ano &&
+             Number(l.ano) === ano &&
+             Number(l.mes) === mes &&
              !ehLancamentoSaldoAnterior(l)
       );
 
-      const entradasAgrupadas = agruparLancamentosPorCategoriaEData(
-        itensCompetencia.filter(l => normalizarTipoLancamento(l.tipo) === 'ENTRADA')
-      );
-      const saidasAgrupadas = agruparLancamentosPorCategoriaEData(
-        itensCompetencia.filter(l => normalizarTipoLancamento(l.tipo) === 'SAIDA')
-      );
+      const entradas = itensMes.filter(l => normalizarTipoLancamento(l.tipo) === 'ENTRADA');
+      const saidas = itensMes.filter(l => normalizarTipoLancamento(l.tipo) === 'SAIDA');
+      const gruposEntradas = agruparLancamentosPorCategoriaEData(entradas);
+      const gruposSaidas = agruparLancamentosPorCategoriaEData(saidas);
 
-      let saldoCorrente = saldoAnterior;
-      let totalEntradasMes = 0;
-      let totalSaidasMes = 0;
+      const saldoAnterior = obterSaldoAnteriorCompetencia(congId, ano, mes);
+      let saldoCorrente = Number(saldoAnterior.toFixed(2));
+      let totalEntradas = 0;
+      let totalSaidas = 0;
+
       const linhasHTML = [];
 
+      // Linha de Saldo Anterior
       linhasHTML.push(`
-        <tr class="bg-white">
-          <td class="py-2 px-3 text-center font-extrabold text-slate-950">Histórico de Entradas</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-        </tr>
-        <tr class="bg-white">
-          <td class="py-2 px-3 text-slate-800">Saldo Anterior (${obterNomeMesAnterior(mes)})</td>
-          <td class="py-2 px-3 text-right font-extrabold text-slate-950">${formatarMoeda(saldoAnterior)}</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right text-slate-800">${formatarMoeda(saldoCorrente)}</td>
+        <tr class="bg-slate-50 font-bold">
+          <td class="text-left">SALDO ANTERIOR (${escaparHTML(obterNomeMesAnterior(mes))})</td>
+          <td class="text-right">${saldoAnterior > 0 ? formatarMoeda(saldoAnterior) : '-'}</td>
+          <td class="text-right">-</td>
+          <td class="text-right font-extrabold">${formatarMoeda(saldoCorrente)}</td>
         </tr>
       `);
 
-      for (const grupo of entradasAgrupadas) {
-        totalEntradasMes = Number((totalEntradasMes + grupo.total).toFixed(2));
-        saldoCorrente = Number((saldoCorrente + grupo.total).toFixed(2));
-        const unicoItem = grupo.itens.length === 1 ? grupo.itens[0] : null;
-        const badgeQtd = grupo.quantidade > 1
-          ? ` <span class="no-print text-[10px] font-bold text-slate-400">(${grupo.quantidade} lançamentos somados)</span>`
+      // Linhas de Entradas
+      for (const g of gruposEntradas) {
+        totalEntradas = Number((totalEntradas + g.total).toFixed(2));
+        saldoCorrente = Number((saldoCorrente + g.total).toFixed(2));
+        const primeiroItem = g.itens[0];
+        const acoesGrupo = (!bloquearEdicao && g.itens.length === 1 && primeiroItem)
+          ? `<span class="no-print ml-2 inline-flex gap-1">
+              <button type="button" onclick="editarLancamento('${escaparHTML(primeiroItem.id)}')" class="text-[10px] font-bold text-indigo-700 hover:underline">Editar</button>
+              <button type="button" onclick="excluirLancamento('${escaparHTML(primeiroItem.id)}')" class="text-[10px] font-bold text-rose-600 hover:underline">Excluir</button>
+            </span>`
           : '';
-        const acoesItem = bloquearEdicao
-          ? ''
-          : (unicoItem
-            ? `<span class="no-print inline-flex gap-1.5">
-                <button type="button" onclick="editarLancamento('${escaparHTML(unicoItem.id)}')" class="text-[11px] font-bold text-indigo-600 hover:underline">Editar</button>
-                <button type="button" onclick="excluirLancamento('${escaparHTML(unicoItem.id)}')" class="text-[11px] font-bold text-rose-600 hover:underline">Excluir</button>
-              </span>`
-            : `<span class="no-print text-[10px] font-bold text-emerald-700">Consolidado</span>`);
-
         linhasHTML.push(`
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 border-2 border-slate-900">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-900">${escaparHTML(grupo.nome)}${badgeQtd}</span>
-                ${acoesItem}
-              </div>
-            </td>
-            <td class="py-2 px-3 text-right text-slate-900">${formatarMoeda(grupo.total)}</td>
-            <td class="py-2 px-3"></td>
-            <td class="py-2 px-3 text-right text-slate-900">${formatarMoeda(saldoCorrente)}</td>
+          <tr>
+            <td class="text-left font-medium text-slate-900">${escaparHTML(g.nome)}${acoesGrupo}</td>
+            <td class="text-right font-semibold text-emerald-700">${formatarMoeda(g.total)}</td>
+            <td class="text-right text-slate-400">-</td>
+            <td class="text-right font-bold text-slate-900">${formatarMoeda(saldoCorrente)}</td>
           </tr>
         `);
       }
 
-      linhasHTML.push(`
-        <tr>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-        </tr>
-        <tr class="bg-white">
-          <td class="py-2 px-3 text-center font-extrabold text-slate-950">Histórico de Saídas</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right text-slate-900">${formatarMoeda(saldoCorrente)}</td>
-        </tr>
-      `);
-
-      for (const grupo of saidasAgrupadas) {
-        totalSaidasMes = Number((totalSaidasMes + grupo.total).toFixed(2));
-        saldoCorrente = Number((saldoCorrente - grupo.total).toFixed(2));
-        const unicoItem = grupo.itens.length === 1 ? grupo.itens[0] : null;
-        const badgeQtd = grupo.quantidade > 1
-          ? ` <span class="no-print text-[10px] font-bold text-slate-400">(${grupo.quantidade} lançamentos somados)</span>`
+      // Linhas de Saídas
+      for (const g of gruposSaidas) {
+        totalSaidas = Number((totalSaidas + g.total).toFixed(2));
+        saldoCorrente = Number((saldoCorrente - g.total).toFixed(2));
+        const primeiroItem = g.itens[0];
+        const acoesGrupo = (!bloquearEdicao && g.itens.length === 1 && primeiroItem)
+          ? `<span class="no-print ml-2 inline-flex gap-1">
+              <button type="button" onclick="editarLancamento('${escaparHTML(primeiroItem.id)}')" class="text-[10px] font-bold text-indigo-700 hover:underline">Editar</button>
+              <button type="button" onclick="excluirLancamento('${escaparHTML(primeiroItem.id)}')" class="text-[10px] font-bold text-rose-600 hover:underline">Excluir</button>
+            </span>`
           : '';
-        const acoesItem = bloquearEdicao
-          ? ''
-          : (unicoItem
-            ? `<span class="no-print inline-flex gap-1.5">
-                <button type="button" onclick="editarLancamento('${escaparHTML(unicoItem.id)}')" class="text-[11px] font-bold text-indigo-600 hover:underline">Editar</button>
-                <button type="button" onclick="excluirLancamento('${escaparHTML(unicoItem.id)}')" class="text-[11px] font-bold text-rose-600 hover:underline">Excluir</button>
-              </span>`
-            : `<span class="no-print text-[10px] font-bold text-rose-700">Consolidado</span>`);
-
         linhasHTML.push(`
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 border-2 border-slate-900">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-slate-900">${escaparHTML(grupo.nome)}${badgeQtd}</span>
-                ${acoesItem}
-              </div>
-            </td>
-            <td class="py-2 px-3"></td>
-            <td class="py-2 px-3 text-right text-rose-600">${formatarMoeda(grupo.total)}</td>
-            <td class="py-2 px-3 text-right text-slate-900">${formatarMoeda(saldoCorrente)}</td>
+          <tr>
+            <td class="text-left font-medium text-slate-900">${escaparHTML(g.nome)}${acoesGrupo}</td>
+            <td class="text-right text-slate-400">-</td>
+            <td class="text-right font-semibold text-rose-600">${formatarMoeda(g.total)}</td>
+            <td class="text-right font-bold text-slate-900">${formatarMoeda(saldoCorrente)}</td>
           </tr>
         `);
       }
 
-      const saldoMes = Number((totalEntradasMes - totalSaidasMes).toFixed(2));
-      const totalComSaldoAnterior = Number((saldoAnterior + totalEntradasMes).toFixed(2));
+      if (gruposEntradas.length === 0 && gruposSaidas.length === 0) {
+        linhasHTML.push(`
+          <tr>
+            <td colspan="4" class="text-center text-slate-400 py-4">Nenhum lançamento registrado para ${escaparHTML(MESES_NOMES[mes] || String(mes))} / ${ano}.</td>
+          </tr>
+        `);
+      }
 
+      // Linha de Total Geral
+      const totalEntradasComAnterior = Number((saldoAnterior + totalEntradas).toFixed(2));
       linhasHTML.push(`
-        <tr>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-        </tr>
-        <tr class="bg-white font-extrabold">
-          <td class="py-2 px-3 text-center uppercase text-slate-950">SALDO MÊS (ENTRADAS - SAÍDAS)</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right text-slate-950">${formatarMoeda(saldoMes)}</td>
-        </tr>
-        <tr class="bg-white font-extrabold">
-          <td class="py-2 px-3 text-center uppercase text-slate-950">TOTAL (SALDO ANTERIOR + ENTRADAS)</td>
-          <td class="py-2 px-3 text-right text-indigo-700">${formatarMoeda(totalComSaldoAnterior)}</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right text-slate-950">${formatarMoeda(totalComSaldoAnterior)}</td>
-        </tr>
-        <tr class="bg-white font-extrabold">
-          <td class="py-2 px-3 text-center uppercase text-slate-950">TOTAL (SAÍDAS)</td>
-          <td class="py-2 px-3"></td>
-          <td class="py-2 px-3 text-right text-rose-600">${formatarMoeda(totalSaidasMes)}</td>
-          <td class="py-2 px-3 text-right text-rose-600">${formatarMoeda(totalSaidasMes)}</td>
-        </tr>
-        <tr class="bg-white font-extrabold">
-          <td class="py-2.5 px-3 text-center uppercase text-slate-950">SALDO A TRANSPORTAR</td>
-          <td class="py-2.5 px-3"></td>
-          <td class="py-2.5 px-3"></td>
-          <td class="py-2.5 px-3 text-right text-slate-950 text-sm">${formatarMoeda(saldoCorrente)}</td>
+        <tr class="bg-slate-100 font-extrabold text-slate-950">
+          <td class="text-left uppercase">TOTAL / SALDO FINAL DO MÊS</td>
+          <td class="text-right text-emerald-800">${formatarMoeda(totalEntradasComAnterior)}</td>
+          <td class="text-right text-rose-700">${formatarMoeda(totalSaidas)}</td>
+          <td class="text-right text-slate-950">${formatarMoeda(saldoCorrente)}</td>
         </tr>
       `);
 
       tbody.innerHTML = linhasHTML.join('');
-      renderizarConsolidadoTesoureiro();
-    }
-
-    function abrirModalLancamento(tipo = 'ENTRADA') {
-      if (verificarBloqueioCompetenciaFechada()) return;
-      document.getElementById('lanc-id').value = '';
-      document.getElementById('lanc-tipo').value = tipo;
-      document.getElementById('titulo-modal-lancamento').textContent = tipo === 'SAIDA' ? 'Nova Saída' : 'Nova Entrada';
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = String(estadoSistema.mesSelecionado || 11).padStart(2, '0');
-      document.getElementById('lanc-data').value = `${ano}-${mes}-01`;
-      document.getElementById('lanc-categoria').value = '';
-      document.getElementById('lanc-descricao').value = '';
-      document.getElementById('lanc-valor').value = '';
-      document.getElementById('modal-lancamento').classList.remove('hidden');
-    }
-
-    function fecharModalLancamento() {
-      document.getElementById('modal-lancamento').classList.add('hidden');
-    }
-
-    function editarLancamento(id) {
-      const item = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(id));
-      if (!item) return;
-      if (verificarBloqueioCompetenciaFechada(item.congregacaoId, item.ano, item.mes)) return;
-      document.getElementById('lanc-id').value = item.id;
-      document.getElementById('lanc-tipo').value = normalizarTipoLancamento(item.tipo);
-      document.getElementById('titulo-modal-lancamento').textContent = 'Editar Lançamento';
-      document.getElementById('lanc-data').value = item.data || `${item.ano}-${String(item.mes).padStart(2, '0')}-01`;
-      document.getElementById('lanc-categoria').value = item.categoria || '';
-      document.getElementById('lanc-descricao').value = item.descricao || item.membro_nome || '';
-      document.getElementById('lanc-valor').value = formatarMoeda(item.valor);
-      document.getElementById('modal-lancamento').classList.remove('hidden');
-    }
-
-    async function salvarLancamentoForm(event) {
-      event.preventDefault();
-      const idExistente = document.getElementById('lanc-id').value.trim();
-      const tipo = normalizarTipoLancamento(document.getElementById('lanc-tipo').value);
-      const dataStr = document.getElementById('lanc-data').value;
-      const categoria = document.getElementById('lanc-categoria').value.trim();
-      const descricao = document.getElementById('lanc-descricao').value.trim();
-      const valor = normalizarValorPositivo(document.getElementById('lanc-valor').value);
-
-      if (!categoria || valor <= 0) {
-        mostrarToast('Informe uma categoria e um valor maior que zero.', 'erro');
-        return;
-      }
-
-      const congId = obterCongregacaoIsoladaAtual();
-      const partesData = dataStr.split('-');
-      const ano = partesData.length === 3 ? Number(partesData[0]) : Number(estadoSistema.anoSelecionado || 2026);
-      const mes = partesData.length === 3 ? Number(partesData[1]) : Number(estadoSistema.mesSelecionado || 11);
-
-      if (verificarBloqueioCompetenciaFechada(congId, ano, mes)) return;
-
-      const registro = {
-        id: idExistente || `lanc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        congregacaoId: congId,
-        ano,
-        mes,
-        data: dataStr,
-        tipo,
-        categoria,
-        descricao,
-        membro_nome: descricao,
-        valor
-      };
-
-      const idx = (estadoSistema.lancamentos || []).findIndex(l => String(l.id) === String(registro.id));
-      if (idx >= 0) {
-        estadoSistema.lancamentos[idx] = registro;
-      } else {
-        estadoSistema.lancamentos.push(registro);
-      }
-
-      fecharModalLancamento();
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      await persistirNoSupabase();
-      mostrarToast('Lançamento salvo e sincronizado!');
-    }
-
-    async function excluirLancamento(id) {
-      const item = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(id));
-      if (item && verificarBloqueioCompetenciaFechada(item.congregacaoId, item.ano, item.mes)) return;
-      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => String(l.id) !== String(id));
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      await persistirNoSupabase();
-      mostrarToast('Lançamento removido.');
-    }
-
-    function abrirModalSaldoAnterior() {
-      const ehAdmin = usuarioLogado && usuarioLogado.perfil === 'ADMIN';
-      if (!ehAdmin) {
-        mostrarToast('Ação restrita ao Administrador Geral.', 'erro');
-        return;
-      }
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const congId = obterCongregacaoIsoladaAtual();
-      const atual = obterSaldoAnteriorCompetencia(congId, estadoSistema.anoSelecionado, estadoSistema.mesSelecionado);
-      document.getElementById('input-saldo-anterior').value = formatarMoeda(atual);
-      document.getElementById('modal-saldo-anterior').classList.remove('hidden');
-    }
-
-    function fecharModalSaldoAnterior() {
-      document.getElementById('modal-saldo-anterior').classList.add('hidden');
-    }
-
-    async function salvarSaldoAnteriorForm(event) {
-      event.preventDefault();
-      const ehAdmin = usuarioLogado && usuarioLogado.perfil === 'ADMIN';
-      if (!ehAdmin) {
-        fecharModalSaldoAnterior();
-        mostrarToast('Ação restrita ao Administrador Geral.', 'erro');
-        return;
-      }
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const congId = obterCongregacaoIsoladaAtual();
-      const chave = obterChaveCompetencia(congId, estadoSistema.anoSelecionado, estadoSistema.mesSelecionado);
-      const valor = parseMoeda(document.getElementById('input-saldo-anterior').value);
-      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
-      if (!estadoSistema.saldosAnterioresAtivosPorCompetencia) estadoSistema.saldosAnterioresAtivosPorCompetencia = {};
-      estadoSistema.saldosAnterioresPorCompetencia[chave] = Number(valor.toFixed(2));
-      estadoSistema.saldosAnterioresAtivosPorCompetencia[chave] = true;
-      fecharModalSaldoAnterior();
-      renderizarBalanceteOficial();
-      await persistirNoSupabase();
-      mostrarToast('Saldo anterior incluído na competência!');
-    }
-
-    function abrirModalAvisoDuplicidade(mensagem) {
-      const modal = document.getElementById('modal-aviso-duplicidade');
-      const msgEl = document.getElementById('mensagem-modal-duplicidade');
-      if (msgEl) msgEl.textContent = mensagem;
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function fecharModalAvisoDuplicidade() {
-      const modal = document.getElementById('modal-aviso-duplicidade');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function existeCalculoSupervisaoNaCompetencia(congId, ano, mes) {
-      const idEsperado = `lanc-sup-${congId}-${ano}-${mes}`;
-      return (estadoSistema.lancamentos || []).some(
-        l =>
-          normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-          Number(l.mes) === Number(mes) &&
-          Number(l.ano) === Number(ano) &&
-          normalizarTipoLancamento(l.tipo) === 'SAIDA' &&
-          (String(l.id || '') === idEsperado || gerarChaveCanonica(l.categoria).includes('supervisao'))
-      );
-    }
-
-    async function calcularSupervisaoGVC() {
-      if (calculoSupervisaoEmAndamento) return;
-
-      const congId = obterCongregacaoIsoladaAtual();
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      if (verificarBloqueioCompetenciaFechada(congId, ano, mes)) return;
-      const ehAdmin = usuarioLogado && usuarioLogado.perfil === 'ADMIN';
-      const btnSupervisao = document.getElementById('btn-calcular-supervisao');
-
-      // Proteção contra duplicidade (bloqueia segunda execução para a mesma competência na tela do usuário comum)
-      if (!ehAdmin && existeCalculoSupervisaoNaCompetencia(congId, ano, mes)) {
-        abrirModalAvisoDuplicidade(
-          'O cálculo dos 10% da Supervisão GVC já foi realizado para esta competência.\nNão é permitido realizar o mesmo cálculo novamente.'
-        );
-        return;
-      }
-
-      calculoSupervisaoEmAndamento = true;
-      if (btnSupervisao) btnSupervisao.disabled = true;
-
-      try {
-        // Revalidação atômica antes da gravação
-        if (!ehAdmin && existeCalculoSupervisaoNaCompetencia(congId, ano, mes)) {
-          abrirModalAvisoDuplicidade(
-            'O cálculo dos 10% da Supervisão GVC já foi realizado para esta competência.\nNão é permitido realizar o mesmo cálculo novamente.'
-          );
-          return;
-        }
-
-        // Considera APENAS as entradas efetivas do mês/ano (exclui Saldo Anterior)
-        const entradasCompetencia = (estadoSistema.lancamentos || []).filter(
-          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-               Number(l.mes) === mes && Number(l.ano) === ano &&
-               normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
-               !ehLancamentoSaldoAnterior(l)
-        );
-
-        const totalEntradasMes = entradasCompetencia.reduce((acc, l) => acc + normalizarValorPositivo(l.valor), 0);
-        if (totalEntradasMes <= 0) {
-          mostrarToast('Não há entradas na competência selecionada para calcular os 10%.', 'erro');
-          return;
-        }
-
-        const valorSupervisao = Number((totalEntradasMes * 0.10).toFixed(2));
-        const categoriaNome = 'DIZIMO DA SUPERVISÃO';
-        const idOperacaoIdempotente = `lanc-sup-${congId}-${ano}-${mes}`;
-
-        if (ehAdmin) {
-          // Administrador mantém permissão de recálculo substituindo o registro anterior da competência
-          estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(
-            l => !(
-              normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-              Number(l.mes) === mes && Number(l.ano) === ano &&
-              normalizarTipoLancamento(l.tipo) === 'SAIDA' &&
-              gerarChaveCanonica(l.categoria).includes('supervisao')
-            )
-          );
-        }
-
-        estadoSistema.lancamentos.push({
-          id: idOperacaoIdempotente,
-          congregacaoId: congId,
-          ano,
-          mes,
-          data: `${ano}-${String(mes).padStart(2, '0')}-28`,
-          tipo: 'SAIDA',
-          categoria: categoriaNome,
-          descricao: `10% sobre entradas do mês (R$ ${formatarMoeda(totalEntradasMes)})`,
-          membro_nome: '',
-          valor: valorSupervisao
-        });
-
-        renderizarBalanceteOficial();
-        await persistirNoSupabase();
-        mostrarToast(`DIZIMO DA SUPERVISÃO (10% sobre R$ ${formatarMoeda(totalEntradasMes)}): R$ ${formatarMoeda(valorSupervisao)}!`);
-      } finally {
-        calculoSupervisaoEmAndamento = false;
-        if (btnSupervisao) btnSupervisao.disabled = false;
-      }
-    }
-
-    async function salvarValorDizimoMembro(nomeMembro, inputId) {
-      const inputEl = document.getElementById(inputId);
-      if (!inputEl) return;
-      const novoValor = normalizarValorPositivo(inputEl.value);
-      const congId = obterCongregacaoIsoladaAtual();
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      if (verificarBloqueioCompetenciaFechada(congId, ano, mes)) return;
-      const nomeLower = String(nomeMembro || '').trim().toLowerCase();
-
-      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(
-        l => !(
-          normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-          Number(l.mes) === mes &&
-          Number(l.ano) === ano &&
-          normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
-          String(l.membro_nome || l.descricao || '').trim().toLowerCase() === nomeLower
-        )
-      );
-
-      if (novoValor > 0) {
-        estadoSistema.lancamentos.push({
-          id: `lanc-diz-${congId}-${ano}-${mes}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-          congregacaoId: congId,
-          ano,
-          mes,
-          data: `${ano}-${String(mes).padStart(2, '0')}-01`,
-          tipo: 'ENTRADA',
-          categoria: 'Dizimos',
-          descricao: nomeMembro,
-          membro_nome: nomeMembro,
-          valor: novoValor
-        });
-      }
-
-      renderizarMembros();
-      renderizarBalanceteOficial();
-      await persistirNoSupabase();
-      mostrarToast(`Valor de ${nomeMembro} salvo em ${MESES_NOMES[mes]}/${ano}!`);
-    }
-
-    function exportarMembrosCompetenciaCSV() {
-      const congId = obterCongregacaoIsoladaAtual();
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-
-      const lancsComp = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.mes) === mes && Number(l.ano) === ano &&
-             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
-             ehNomeMembroIndividual(l.membro_nome || l.descricao)
-      );
-
-      const mapa = new Map();
-      for (const l of lancsComp) {
-        const nome = String(l.membro_nome || l.descricao || '').trim();
-        mapa.set(nome, Number(((mapa.get(nome) || 0) + normalizarValorPositivo(l.valor)).toFixed(2)));
-      }
-
-      const linhas = [`Membro;Competencia;Valor_Dizimado_Ofertado`];
-      for (const [nome, valor] of mapa.entries()) {
-        linhas.push(`"${nome.replace(/"/g, '""')}";${MESES_NOMES[mes]}/${ano};${formatarMoeda(valor)}`);
-      }
-
-      const blob = new Blob(['\uFEFF' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `dizimistas_gvc_${congId}_${ano}_${String(mes).padStart(2, '0')}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
     }
 
     function renderizarMembros() {
       const tbody = document.getElementById('tbody-membros');
       const tfoot = document.getElementById('tfoot-membros');
+      const tbodyOfertas = document.getElementById('tbody-ofertas-competencia');
+      const tfootOfertas = document.getElementById('tfoot-ofertas-competencia');
+      const tbodySaidas = document.getElementById('tbody-saidas-competencia');
+      const tfootSaidas = document.getElementById('tfoot-saidas-competencia');
       if (!tbody) return;
 
       const congId = obterCongregacaoIsoladaAtual();
       const mes = Number(estadoSistema.mesSelecionado || 11);
       const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const nomeCompetencia = `${MESES_NOMES[mes] || mes} / ${ano}`;
       const fechada = competenciaEstaFechada(congId, ano, mes);
-      const bloquearEdicao = fechada || ehPerfilPastorGeral();
+      const somenteLeituraPG = ehPerfilPastorGeral();
+      const bloquearEdicao = fechada || somenteLeituraPG;
 
-      // Filtra estritamente os lançamentos de entrada da congregação e da competência (mês/ano) selecionada
-      const lancsCompetencia = (estadoSistema.lancamentos || []).filter(
+      const formCadMembro = document.getElementById('form-cadastro-membro');
+      if (formCadMembro) formCadMembro.classList.toggle('hidden', somenteLeituraPG);
+
+      const badgeOfertas = document.getElementById('badge-competencia-ofertas');
+      const badgeSaidas = document.getElementById('badge-competencia-saidas');
+      if (badgeOfertas) badgeOfertas.textContent = nomeCompetencia;
+      if (badgeSaidas) badgeSaidas.textContent = nomeCompetencia;
+
+      const lancsCong = (estadoSistema.lancamentos || []).filter(
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.mes) === mes &&
-             Number(l.ano) === ano &&
-             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
              !ehLancamentoSaldoAnterior(l)
       );
 
-      // Mapeia telefones cadastrados caso existam na base de membros
-      const mapaTelefones = new Map();
+      const lancsCompetencia = lancsCong.filter(
+        l => Number(l.ano) === ano && Number(l.mes) === mes
+      );
+
+      // Consolidar lista de membros cadastrados + dizimistas encontrados nos lançamentos da congregação
+      const mapaMembros = new Map();
       for (const m of (estadoSistema.membros || [])) {
-        if (m.congregacaoId && normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') !== congId) continue;
+        if (normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') !== congId) continue;
         const canon = gerarChaveCanonica(m.nome);
-        if (canon && m.telefone) mapaTelefones.set(canon, m.telefone);
+        if (!canon) continue;
+        mapaMembros.set(canon, {
+          id: m.id,
+          nome: higienizarTextoUTF8(m.nome),
+          telefone: higienizarTextoUTF8(m.telefone || ''),
+          historicoMeses: new Set(),
+          valorCompetencia: 0
+        });
       }
 
-      const mapaPorCanon = new Map();
+      for (const l of lancsCong) {
+        if (normalizarTipoLancamento(l.tipo) !== 'ENTRADA') continue;
+        const catCanon = gerarChaveCanonica(l.categoria);
+        const nomeCandidato = higienizarTextoUTF8(l.membro_nome || l.descricao || '');
+        if (!catCanon.startsWith('dizimo') && !ehNomeMembroIndividual(nomeCandidato)) continue;
+        if (!ehNomeMembroIndividual(nomeCandidato)) continue;
 
-      for (const l of lancsCompetencia) {
-        const nomeBruto = higienizarTextoUTF8(l.membro_nome || l.descricao || '');
-        if (!ehNomeMembroIndividual(nomeBruto)) continue;
-        const val = normalizarValorPositivo(l.valor);
-        if (val <= 0) continue;
-
-        const canon = gerarChaveCanonica(nomeBruto);
-        if (!mapaPorCanon.has(canon)) {
-          mapaPorCanon.set(canon, {
-            nome: nomeBruto,
-            telefone: mapaTelefones.get(canon) || '',
-            valorCompetencia: 0,
-            qtdLancamentos: 0
+        const canon = gerarChaveCanonica(nomeCandidato);
+        if (!mapaMembros.has(canon)) {
+          mapaMembros.set(canon, {
+            id: `mem-auto-${canon}`,
+            nome: nomeCandidato,
+            telefone: '',
+            historicoMeses: new Set(),
+            valorCompetencia: 0
           });
         }
-        const reg = mapaPorCanon.get(canon);
-        reg.valorCompetencia = Number((reg.valorCompetencia + val).toFixed(2));
-        reg.qtdLancamentos += 1;
+        const reg = mapaMembros.get(canon);
+        const val = normalizarValorPositivo(l.valor);
+        reg.historicoMeses.add(`${MESES_NOMES[Number(l.mes)] || l.mes}/${l.ano}`);
+        if (Number(l.ano) === ano && Number(l.mes) === mes) {
+          reg.valorCompetencia = Number((reg.valorCompetencia + val).toFixed(2));
+        }
       }
 
-      const listaCompetencia = Array.from(mapaPorCanon.values())
-        .filter(item => item.valorCompetencia > 0)
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+      const listaMembros = Array.from(mapaMembros.values()).sort((a, b) =>
+        a.nome.localeCompare(b.nome, 'pt-BR')
+      );
 
       let totalCompetencia = 0;
-
-      tbody.innerHTML = listaCompetencia.map((m, idx) => {
+      tbody.innerHTML = listaMembros.map((m, idx) => {
         totalCompetencia = Number((totalCompetencia + m.valorCompetencia).toFixed(2));
-        const inputId = `input-dizimo-mem-${idx}`;
-        const badgeCompetencia = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">${escaparHTML(MESES_NOMES[mes] || mes)}/${ano} (${m.qtdLancamentos} lanç.)</span>`;
+        const inputId = `input-dizimo-membro-${idx}`;
+        const historicoArr = Array.from(m.historicoMeses);
+        const badgesHistorico = historicoArr.length
+          ? historicoArr.map(h => `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">${escaparHTML(h)}</span>`).join('')
+          : '<span class="text-slate-400">Sem histórico</span>';
+
+        const celulaValor = somenteLeituraPG
+          ? `<span class="font-extrabold text-emerald-700">R$ ${formatarMoeda(m.valorCompetencia)}</span>`
+          : `<input id="${inputId}" type="text" value="${formatarMoeda(m.valorCompetencia)}" ${bloquearEdicao ? 'disabled' : ''} class="w-28 text-right rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold bg-white">`;
+
+        const celulaAcao = somenteLeituraPG
+          ? `<span class="text-[11px] font-semibold text-slate-400">Somente leitura</span>`
+          : (bloquearEdicao
+              ? `<span class="text-[11px] font-bold text-amber-700">Fechado</span>`
+              : `<button type="button" onclick="salvarValorDizimoMembro('${escaparHTML(m.nome)}', '${inputId}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Salvar / Editar</button>`);
 
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-bold text-slate-900">${escaparHTML(m.nome)}</td>
             <td class="py-2.5 px-3 text-slate-600">${escaparHTML(m.telefone || '-')}</td>
-            <td class="py-2.5 px-3">${badgeCompetencia}</td>
-            <td class="py-2.5 px-3 text-right">
-              <input id="${inputId}" type="text" ${bloquearEdicao ? 'disabled' : ''} value="${formatarMoeda(m.valorCompetencia)}" class="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-extrabold text-slate-900 ${bloquearEdicao ? 'bg-slate-100 text-slate-500' : ''}">
-            </td>
-            <td class="py-2.5 px-3 text-right">
-              ${bloquearEdicao
-                ? `<span class="text-[11px] font-bold ${ehPerfilPastorGeral() ? 'text-slate-500' : 'text-amber-800'}">${ehPerfilPastorGeral() ? 'Visualização' : 'Fechado'}</span>`
-                : `<button type="button" onclick="salvarValorDizimoMembro('${escaparHTML(m.nome)}', '${inputId}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">
-                    Salvar / Editar
-                  </button>`}
-            </td>
+            <td class="py-2.5 px-3">${badgesHistorico}</td>
+            <td class="py-2.5 px-3 text-right">${celulaValor}</td>
+            <td class="py-2.5 px-3 text-right">${celulaAcao}</td>
           </tr>
         `;
-      }).join('') || `<tr><td colspan="5" class="py-5 px-3 text-center text-slate-400">Nenhum dizimista encontrado na competência ${MESES_NOMES[mes]}/${ano}.</td></tr>`;
+      }).join('') || `<tr><td colspan="5" class="py-4 px-3 text-center text-slate-400">Nenhum dizimista encontrado na competência ${escaparHTML(nomeCompetencia)}.</td></tr>`;
 
       if (tfoot) {
         tfoot.innerHTML = `
           <tr>
-            <td colspan="3" class="py-2.5 px-3 uppercase text-xs">Total de Dízimos / Ofertas Identificadas (${MESES_NOMES[mes]} / ${ano})</td>
+            <td colspan="3" class="py-2.5 px-3 uppercase text-xs">Total de Dízimos / Ofertas Identificadas (${escaparHTML(nomeCompetencia)})</td>
             <td class="py-2.5 px-3 text-right text-sm text-emerald-700">R$ ${formatarMoeda(totalCompetencia)}</td>
-            <td class="py-2.5 px-3"></td>
+            <td></td>
           </tr>
         `;
       }
 
-      renderizarOfertasESaidasCompetencia(congId, mes, ano);
-    }
-
-    function renderizarOfertasESaidasCompetencia(congId, mes, ano) {
-      const tbodyOfertas = document.getElementById('tbody-ofertas-competencia');
-      const tfootOfertas = document.getElementById('tfoot-ofertas-competencia');
-      const badgeOfertas = document.getElementById('badge-competencia-ofertas');
-
-      const tbodySaidas = document.getElementById('tbody-saidas-competencia');
-      const tfootSaidas = document.getElementById('tfoot-saidas-competencia');
-      const badgeSaidas = document.getElementById('badge-competencia-saidas');
-
-      const nomeCompetencia = `${MESES_NOMES[mes] || mes} / ${ano}`;
-      if (badgeOfertas) badgeOfertas.textContent = nomeCompetencia;
-      if (badgeSaidas) badgeSaidas.textContent = nomeCompetencia;
-
-      const itensMes = (estadoSistema.lancamentos || [])
-        .filter(
-          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-               Number(l.mes) === mes &&
-               Number(l.ano) === ano &&
-               !ehLancamentoSaldoAnterior(l)
-        )
-        .sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
-
-      // 1. Ofertas da competência (entradas de ofertas ou entradas não-individuais)
+      // Tabela complementar 1: Ofertas da Competência
       if (tbodyOfertas) {
-        const ofertas = itensMes.filter(l => {
+        const ofertas = lancsCompetencia.filter(l => {
           if (normalizarTipoLancamento(l.tipo) !== 'ENTRADA') return false;
           const catCanon = gerarChaveCanonica(l.categoria);
-          const nomeBruto = higienizarTextoUTF8(l.membro_nome || l.descricao || '');
-          return catCanon.includes('oferta') || !ehNomeMembroIndividual(nomeBruto);
+          return catCanon.includes('oferta') || !catCanon.startsWith('dizimo');
         });
-
         let totalOfertas = 0;
+
         tbodyOfertas.innerHTML = ofertas.map(o => {
           const val = normalizarValorPositivo(o.valor);
           totalOfertas = Number((totalOfertas + val).toFixed(2));
           const dataBR = formatarDataBR(o.data) || '-';
-          const categoria = higienizarTextoUTF8(o.categoria || 'Ofertas');
+          const categoria = normalizarChaveCategoriaBalancete(o.categoria);
           const descricao = higienizarTextoUTF8(o.descricao || o.membro_nome || '-');
 
           return `
@@ -2241,21 +1823,21 @@
               <td class="py-2.5 px-3 text-right font-extrabold text-emerald-700">R$ ${formatarMoeda(val)}</td>
             </tr>
           `;
-        }).join('') || `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400">Nenhuma oferta registrada na competência ${nomeCompetencia}.</td></tr>`;
+        }).join('') || `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400">Nenhuma oferta registrada na competência ${escaparHTML(nomeCompetencia)}.</td></tr>`;
 
         if (tfootOfertas) {
           tfootOfertas.innerHTML = `
             <tr>
-              <td colspan="3" class="py-2.5 px-3 uppercase text-xs">Total de Ofertas (${nomeCompetencia})</td>
+              <td colspan="3" class="py-2.5 px-3 uppercase text-xs">Total de Ofertas (${escaparHTML(nomeCompetencia)})</td>
               <td class="py-2.5 px-3 text-right text-sm text-emerald-700">R$ ${formatarMoeda(totalOfertas)}</td>
             </tr>
           `;
         }
       }
 
-      // 2. Saídas do mês com descrições
+      // Tabela complementar 2: Saídas do Mês
       if (tbodySaidas) {
-        const saidas = itensMes.filter(l => normalizarTipoLancamento(l.tipo) === 'SAIDA');
+        const saidas = lancsCompetencia.filter(l => normalizarTipoLancamento(l.tipo) === 'SAIDA');
         let totalSaidas = 0;
 
         tbodySaidas.innerHTML = saidas.map(s => {
@@ -2273,17 +1855,202 @@
               <td class="py-2.5 px-3 text-right font-extrabold text-rose-600">R$ ${formatarMoeda(val)}</td>
             </tr>
           `;
-        }).join('') || `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400">Nenhuma saída registrada na competência ${nomeCompetencia}.</td></tr>`;
+        }).join('') || `<tr><td colspan="4" class="py-4 px-3 text-center text-slate-400">Nenhuma saída registrada na competência ${escaparHTML(nomeCompetencia)}.</td></tr>`;
 
         if (tfootSaidas) {
           tfootSaidas.innerHTML = `
             <tr>
-              <td colspan="3" class="py-2.5 px-3 uppercase text-xs">Total de Saídas (${nomeCompetencia})</td>
+              <td colspan="3" class="py-2.5 px-3 uppercase text-xs">Total de Saídas (${escaparHTML(nomeCompetencia)})</td>
               <td class="py-2.5 px-3 text-right text-sm text-rose-600">R$ ${formatarMoeda(totalSaidas)}</td>
             </tr>
           `;
         }
       }
+    }
+
+    async function salvarValorDizimoMembro(nomeMembro, inputId) {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const inputEl = document.getElementById(inputId);
+      if (!inputEl) return;
+      const novoValor = normalizarValorPositivo(inputEl.value);
+      const congId = obterCongregacaoIsoladaAtual();
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const canonNome = gerarChaveCanonica(nomeMembro);
+
+      // Remove lançamentos anteriores de dízimo deste membro nesta competência e grava o valor atualizado
+      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => {
+        const mesmoContexto = normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+          Number(l.ano) === ano &&
+          Number(l.mes) === mes &&
+          normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
+          gerarChaveCanonica(l.categoria).startsWith('dizimo') &&
+          gerarChaveCanonica(l.membro_nome || l.descricao || '') === canonNome;
+        return !mesmoContexto;
+      });
+
+      if (novoValor > 0) {
+        const dia = '01';
+        const dataIso = `${ano}-${String(mes).padStart(2, '0')}-${dia}`;
+        estadoSistema.lancamentos.push({
+          id: `lanc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          congregacaoId: congId,
+          ano,
+          mes,
+          data: dataIso,
+          tipo: 'ENTRADA',
+          categoria: 'Dizimos',
+          descricao: nomeMembro,
+          membro_nome: nomeMembro,
+          valor: novoValor
+        });
+      }
+
+      renderizarMembros();
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast(`Dízimo de ${nomeMembro} atualizado!`);
+    }
+
+    function exportarMembrosCompetenciaCSV() {
+      const congId = obterCongregacaoIsoladaAtual();
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const lancs = (estadoSistema.lancamentos || []).filter(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === ano &&
+             Number(l.mes) === mes &&
+             normalizarTipoLancamento(l.tipo) === 'ENTRADA'
+      );
+      const linhas = ['Membro_Origem;Categoria;Data;Valor'];
+      for (const l of lancs) {
+        linhas.push(`"${String(l.membro_nome || l.descricao || '').replace(/"/g, '""')}";"${String(l.categoria || '').replace(/"/g, '""')}";${l.data || ''};${formatarMoeda(l.valor)}`);
+      }
+      const blob = new Blob(['\uFEFF' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dizimistas_gvc_${congId}_${ano}_${String(mes).padStart(2, '0')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function abrirModalLancamento(tipoPadrao = 'ENTRADA') {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      document.getElementById('lanc-id').value = '';
+      document.getElementById('titulo-modal-lancamento').textContent = tipoPadrao === 'SAIDA' ? 'Nova Saída' : 'Nova Entrada';
+      document.getElementById('lanc-tipo').value = tipoPadrao;
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = String(estadoSistema.mesSelecionado || 11).padStart(2, '0');
+      document.getElementById('lanc-data').value = `${ano}-${mes}-01`;
+      document.getElementById('lanc-categoria').value = '';
+      document.getElementById('lanc-descricao').value = '';
+      document.getElementById('lanc-valor').value = '';
+      document.getElementById('modal-lancamento').classList.remove('hidden');
+    }
+
+    function fecharModalLancamento() {
+      const modal = document.getElementById('modal-lancamento');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function editarLancamento(lancId) {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const item = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(lancId));
+      if (!item) return;
+      document.getElementById('lanc-id').value = item.id;
+      document.getElementById('titulo-modal-lancamento').textContent = 'Editar Lançamento';
+      document.getElementById('lanc-tipo').value = normalizarTipoLancamento(item.tipo);
+      document.getElementById('lanc-data').value = item.data || '';
+      document.getElementById('lanc-categoria').value = item.categoria || '';
+      document.getElementById('lanc-descricao').value = item.membro_nome || item.descricao || '';
+      document.getElementById('lanc-valor').value = formatarMoeda(item.valor);
+      document.getElementById('modal-lancamento').classList.remove('hidden');
+    }
+
+    async function excluirLancamento(lancId) {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => String(l.id) !== String(lancId));
+      renderizarBalanceteOficial();
+      renderizarMembros();
+      await persistirNoSupabase();
+      mostrarToast('Lançamento excluído!');
+    }
+
+    async function salvarLancamentoForm(event) {
+      event.preventDefault();
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const idExistente = document.getElementById('lanc-id').value.trim();
+      const tipo = normalizarTipoLancamento(document.getElementById('lanc-tipo').value);
+      const data = document.getElementById('lanc-data').value.trim();
+      const categoria = higienizarTextoUTF8(document.getElementById('lanc-categoria').value);
+      const descricao = higienizarTextoUTF8(document.getElementById('lanc-descricao').value);
+      const valor = normalizarValorPositivo(document.getElementById('lanc-valor').value);
+      if (!categoria || valor <= 0) {
+        mostrarToast('Informe uma categoria e um valor maior que zero.', 'erro');
+        return;
+      }
+
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+
+      if (idExistente) {
+        const alvo = (estadoSistema.lancamentos || []).find(l => String(l.id) === idExistente);
+        if (alvo) {
+          alvo.tipo = tipo;
+          alvo.data = data;
+          alvo.categoria = categoria;
+          alvo.descricao = descricao;
+          alvo.membro_nome = descricao;
+          alvo.valor = valor;
+        }
+      } else {
+        estadoSistema.lancamentos.push({
+          id: `lanc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          congregacaoId: congId,
+          ano,
+          mes,
+          data,
+          tipo,
+          categoria,
+          descricao,
+          membro_nome: descricao,
+          valor
+        });
+      }
+
+      fecharModalLancamento();
+      renderizarBalanceteOficial();
+      renderizarMembros();
+      await persistirNoSupabase();
+      mostrarToast('Lançamento salvo com sucesso!');
+    }
+
+    function fecharModalSaldoAnterior() {
+      const modal = document.getElementById('modal-saldo-anterior');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function salvarSaldoAnteriorForm(event) {
+      event.preventDefault();
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const chave = obterChaveCompetencia(congId, ano, mes);
+      estadoSistema.saldosAnterioresPorCompetencia[chave] = normalizarValorPositivo(
+        document.getElementById('input-saldo-anterior').value
+      );
+      fecharModalSaldoAnterior();
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast('Saldo anterior atualizado!');
+    }
+
+    function fecharModalAvisoDuplicidade() {
+      const modal = document.getElementById('modal-aviso-duplicidade');
+      if (modal) modal.classList.add('hidden');
     }
 
     function renderizarConsolidadoTesoureiro() {
@@ -2391,6 +2158,10 @@
     function renderizarCongregacoes() {
       const container = document.getElementById('lista-congregacoes-cards');
       if (!container) return;
+      const podeEditarCong = ehPerfilAdmin();
+      const formCong = document.getElementById('form-congregacao');
+      if (formCong) formCong.classList.toggle('hidden', !podeEditarCong);
+
       const atual = obterCongregacaoIsoladaAtual();
       const lista = estadoSistema.congregacoes || [];
       if (!lista.length) {
@@ -2402,6 +2173,30 @@
         const qtdLanc = (estadoSistema.lancamentos || []).filter(
           l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === c.id
         ).length;
+
+        const tesoureirosVinc = (estadoSistema.usuarios || [])
+          .filter(u => normalizarPerfilUsuario(u.perfil) === 'TESOUREIRO' && normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === c.id)
+          .map(u => u.nome)
+          .filter(Boolean);
+        const pastoresLocaisVinc = (estadoSistema.usuarios || [])
+          .filter(u => normalizarPerfilUsuario(u.perfil) === 'PASTOR_LOCAL' && normalizarIdCongregacaoEstrito(u.congregacaoId, 'cong-1') === c.id)
+          .map(u => u.nome)
+          .filter(Boolean);
+        const listaPastores = [c.pastor, ...pastoresLocaisVinc].filter((v, i, arr) => v && arr.indexOf(v) === i);
+        const nomePastorExibir = listaPastores.length ? listaPastores.join(', ') : '-';
+        const nomeTesoureiroExibir = tesoureirosVinc.length ? tesoureirosVinc.join(', ') : '-';
+
+        const botoesAdmin = podeEditarCong
+          ? `
+              <button type="button" onclick="editarCongregacao('${escaparHTML(c.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">
+                Editar
+              </button>
+              <button type="button" onclick="excluirCongregacao('${escaparHTML(c.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold">
+                Excluir
+              </button>
+            `
+          : '';
+
         return `
           <div class="p-4 rounded-xl border ${selecionada ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'} flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -2409,20 +2204,16 @@
                 <span class="font-extrabold text-sm text-slate-900">${escaparHTML(c.nome)}</span>
                 ${selecionada ? '<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase">Ativa</span>' : ''}
               </div>
-              <div class="text-xs text-slate-600 mt-1">Pastor: ${escaparHTML(c.pastor || '-')} • Tel: ${escaparHTML(c.telefone || '-')}</div>
-              <div class="text-xs text-slate-500 mt-0.5">Cidade: ${escaparHTML(c.cidade || '-')}</div>
+              <div class="text-xs text-slate-700 font-semibold mt-1">Pastor(a): ${escaparHTML(nomePastorExibir)}</div>
+              <div class="text-xs text-slate-700 font-semibold mt-0.5">Tesoureiro(a): ${escaparHTML(nomeTesoureiroExibir)}</div>
+              <div class="text-xs text-slate-600 mt-0.5">Telefone: ${escaparHTML(c.telefone || '-')} • Cidade: ${escaparHTML(c.cidade || '-')}</div>
               <div class="text-[11px] font-semibold text-slate-400 mt-0.5">ID: ${escaparHTML(c.id)} • ${qtdLanc} lançamento(s)</div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="alterarCongregacaoAtiva('${escaparHTML(c.id)}'); alternarAba('balancete');" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold">
                 Abrir Balancete
               </button>
-              <button type="button" onclick="editarCongregacao('${escaparHTML(c.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold">
-                Editar
-              </button>
-              <button type="button" onclick="excluirCongregacao('${escaparHTML(c.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold">
-                Excluir
-              </button>
+              ${botoesAdmin}
             </div>
           </div>
         `;
@@ -2844,9 +2635,6 @@
               };
             });
           }
-        } else if (resLanc && !silencioso) {
-          const errTxt = await resLanc.text().catch(() => '');
-          console.error('Falha ao consultar gvc_lancamentos:', resLanc.status, errTxt);
         }
 
         if (resEstado && resEstado.ok) {
@@ -2891,7 +2679,6 @@
           }
         }
 
-        // Garante que qualquer congregacao_id presente nos lançamentos do banco também apareça na lista (exceto as excluídas)
         const mapCongGarantida = new Map(filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []).map(c => [c.id, c]));
         for (const l of lancamentosCombinados) {
           const cid = normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1');
@@ -2972,14 +2759,12 @@
       if (event && typeof event.preventDefault === 'function') {
         event.preventDefault();
       }
-      console.warn('Erro interceptado e isolado:', event && event.message);
     });
 
     window.addEventListener('unhandledrejection', (event) => {
       if (event && typeof event.preventDefault === 'function') {
         event.preventDefault();
       }
-      console.warn('Promessa rejeitada interceptada:', event && event.reason);
     });
 
     async function inicializarSistemaSeguro() {
