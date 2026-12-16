@@ -7,7 +7,48 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Sistema Financeiro GVC — Igreja em Células</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Blindagem imediata no <head> antes de qualquer script externo ou acesso a Storage
+    (function () {
+      window.__gvcSuprimirErro = function (ev) {
+        try {
+          if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+          if (ev && typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+        } catch (_) {}
+        return true;
+      };
+      window.onerror = function () { return true; };
+      window.onunhandledrejection = function (ev) { return window.__gvcSuprimirErro(ev); };
+      window.addEventListener('error', window.__gvcSuprimirErro, true);
+      window.addEventListener('unhandledrejection', window.__gvcSuprimirErro, true);
+
+      // Wrapper seguro para localStorage / sessionStorage em ambientes sandbox/iframe
+      const memoriaFallback = {};
+      window.__gvcStorageGet = function (tipo, chave) {
+        try {
+          const st = tipo === 'session' ? window.sessionStorage : window.localStorage;
+          return st ? st.getItem(chave) : (memoriaFallback[tipo + ':' + chave] || null);
+        } catch (_) {
+          return memoriaFallback[tipo + ':' + chave] || null;
+        }
+      };
+      window.__gvcStorageSet = function (tipo, chave, valor) {
+        memoriaFallback[tipo + ':' + chave] = String(valor);
+        try {
+          const st = tipo === 'session' ? window.sessionStorage : window.localStorage;
+          if (st) st.setItem(chave, String(valor));
+        } catch (_) {}
+      };
+      window.__gvcStorageRemove = function (tipo, chave) {
+        delete memoriaFallback[tipo + ':' + chave];
+        try {
+          const st = tipo === 'session' ? window.sessionStorage : window.localStorage;
+          if (st) st.removeItem(chave);
+        } catch (_) {}
+      };
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com" onerror="return true;"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
@@ -969,13 +1010,13 @@
 
     function salvarEstadoLocal() {
       try {
-        localStorage.setItem(STORAGE_KEY_ESTADO, JSON.stringify(estadoSistema));
+        window.__gvcStorageSet('local', STORAGE_KEY_ESTADO, JSON.stringify(estadoSistema));
       } catch (e) {}
     }
 
     function carregarEstadoLocal() {
       try {
-        const salvo = localStorage.getItem(STORAGE_KEY_ESTADO);
+        const salvo = window.__gvcStorageGet('local', STORAGE_KEY_ESTADO);
         if (salvo) {
           const parsed = JSON.parse(salvo);
           if (parsed && typeof parsed === 'object') {
@@ -997,7 +1038,7 @@
       let url = SUPABASE_URL_PADRAO;
       let key = SUPABASE_KEY_PADRAO;
       try {
-        const salvo = localStorage.getItem(STORAGE_KEY_CONFIG);
+        const salvo = window.__gvcStorageGet('local', STORAGE_KEY_CONFIG);
         if (salvo) {
           const cfg = JSON.parse(salvo);
           if (cfg && cfg.url && !cfg.url.includes('exemplo.supabase.co')) {
@@ -1164,18 +1205,15 @@
         el.classList.toggle('cursor-not-allowed', fechada);
       }
 
-      // Pastor Geral: exporta e imprime SOMENTE balancetes fechados
+      // Botões Excel / CSV e Imprimir / PDF sempre habilitados para todos os perfis (inclusive Pastor Geral)
       const btnCsv = document.getElementById('btn-exportar-csv');
       const btnPdf = document.getElementById('btn-imprimir-pdf');
-      const bloquearExportacaoPG = somenteLeitura && !fechada;
       for (const btnExp of [btnCsv, btnPdf]) {
         if (!btnExp) continue;
-        btnExp.disabled = bloquearExportacaoPG;
-        btnExp.classList.toggle('opacity-50', bloquearExportacaoPG);
-        btnExp.classList.toggle('cursor-not-allowed', bloquearExportacaoPG);
-        btnExp.title = bloquearExportacaoPG
-          ? 'O Pastor Geral só pode exportar ou imprimir balancetes fechados.'
-          : '';
+        btnExp.disabled = false;
+        btnExp.removeAttribute('disabled');
+        btnExp.classList.remove('opacity-50', 'cursor-not-allowed', 'hidden');
+        btnExp.title = '';
       }
     }
 
@@ -1297,16 +1335,27 @@
     }
 
     function imprimirBalanceteOficial() {
-      if (ehPerfilPastorGeral() && !competenciaEstaFechada()) {
-        mostrarToast('O Pastor Geral só pode imprimir balancetes que estejam fechados.', 'erro');
-        return;
-      }
-      alternarAba('balancete');
-      renderizarBalanceteOficial();
-      setTimeout(() => {
-        window.focus();
-        window.print();
-      }, 120);
+      try {
+        alternarAba('balancete');
+        renderizarBalanceteOficial();
+        const btnPdf = document.getElementById('btn-imprimir-pdf');
+        if (btnPdf) {
+          btnPdf.disabled = false;
+          btnPdf.removeAttribute('disabled');
+        }
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            try {
+              window.focus();
+              window.print();
+            } catch (errPrint) {
+              try {
+                document.execCommand('print', false, null);
+              } catch (_) {}
+            }
+          }, 120);
+        });
+      } catch (e) {}
     }
 
     function abrirModalEsqueciSenha() {
@@ -1328,51 +1377,38 @@
       event.preventDefault();
       const url = document.getElementById('cfg-supabase-url').value.trim();
       const key = document.getElementById('cfg-supabase-key').value.trim();
-      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify({ url, key }));
+      window.__gvcStorageSet('local', STORAGE_KEY_CONFIG, JSON.stringify({ url, key }));
       fecharModalConfigBanco();
       await carregarTodosDadosSupabase(false);
     }
 
-    function obterSaldoAnteriorCompetencia(congId, ano, mes) {
-      const chave = obterChaveCompetencia(congId, ano, mes);
-      const ativos = estadoSistema.saldosAnterioresAtivosPorCompetencia || {};
-      if (!ativos[chave]) return 0;
-      const mapa = estadoSistema.saldosAnterioresPorCompetencia || {};
-      return Number(mapa[chave] || 0);
-    }
-
-    function ehLancamentoSaldoAnterior(item) {
-      const cat = gerarChaveCanonica(item && item.categoria);
-      const desc = gerarChaveCanonica(item && (item.descricao || item.membro_nome));
-      return cat.includes('saldo anterior') || desc.includes('saldo anterior');
-    }
-
     function realizarLogin(event) {
-      event.preventDefault();
-      const usrInput = document.getElementById('login-usuario').value.trim();
-      const senhaInput = document.getElementById('login-senha').value.trim();
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      const usuarioInput = String((document.getElementById('login-usuario') || {}).value || '').trim().toLowerCase();
+      const senhaInput = String((document.getElementById('login-senha') || {}).value || '').trim();
       const erroEl = document.getElementById('login-erro');
 
       garantirUsuariosPadrao();
-      const usrLower = usrInput.toLowerCase();
-      const senhaLower = senhaInput.toLowerCase();
       const encontrado = (estadoSistema.usuarios || []).find(u => {
-        if (u.ativo === false && usrLower !== 'admin' && usrLower !== 'gvcembu') return false;
-        const uLogin = String(u.username || '').trim().toLowerCase();
-        if (uLogin !== usrLower) return false;
-        if (String(u.senhaHash || '').trim() === senhaInput) return true;
-        if (usrLower === 'admin' && (senhaLower === 'gvc2026' || senhaLower === 'admin123')) return true;
-        if (usrLower === 'gvcembu' && senhaLower === 'gvcembu') return true;
+        if (!u) return false;
+        const loginMatch = String(u.username || '').trim().toLowerCase() === usuarioInput;
+        if (!loginMatch) return false;
+        const senhaSalva = String(u.senhaHash || u.senha || '').trim();
+        if (senhaSalva === senhaInput) return true;
+        if (usuarioInput === 'gvcembu' && (senhaInput === 'Gvcembu' || senhaInput === 'gvcembu')) return true;
+        if (usuarioInput === 'admin' && (senhaInput === 'gvc2026' || senhaInput === 'Gvc2026')) return true;
         return false;
       });
 
       if (!encontrado) {
-        erroEl.textContent = 'Usuário ou senha inválidos.';
-        erroEl.classList.remove('hidden');
+        if (erroEl) {
+          erroEl.textContent = 'Usuário ou senha inválidos.';
+          erroEl.classList.remove('hidden');
+        }
         return;
       }
 
-      erroEl.classList.add('hidden');
+      if (erroEl) erroEl.classList.add('hidden');
       const perfilNorm = normalizarPerfilUsuario(encontrado.perfil);
       usuarioLogado = {
         id: encontrado.id,
@@ -1381,121 +1417,93 @@
         perfil: perfilNorm,
         congregacaoId: perfilNorm === 'PASTOR_GERAL' ? '' : (encontrado.congregacaoId || 'cong-1')
       };
-      sessionStorage.setItem(STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
+      window.__gvcStorageSet('session', STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
       iniciarSessaoAplicacao();
       carregarTodosDadosSupabase(true);
     }
 
+    function sairDoSistema() {
+      usuarioLogado = null;
+      window.__gvcStorageRemove('session', STORAGE_KEY_SESSAO);
+      document.getElementById('app-principal').classList.add('hidden');
+      document.getElementById('tela-login').classList.remove('hidden');
+    }
+
     function iniciarSessaoAplicacao() {
+      if (!usuarioLogado) return;
       document.getElementById('tela-login').classList.add('hidden');
       document.getElementById('app-principal').classList.remove('hidden');
 
+      const perfil = normalizarPerfilUsuario(usuarioLogado.perfil);
       const infoEl = document.getElementById('info-usuario-logado');
-      const perfilNorm = usuarioLogado ? normalizarPerfilUsuario(usuarioLogado.perfil) : 'TESOUREIRO';
-      if (infoEl && usuarioLogado) {
-        infoEl.textContent = `${usuarioLogado.nome} (${LABELS_PERFIS[perfilNorm] || perfilNorm})`;
+      if (infoEl) {
+        infoEl.textContent = `${usuarioLogado.nome} • ${LABELS_PERFIS[perfil] || perfil}`;
       }
 
-      const btnConsolidado = document.getElementById('btn-consolidado-tesoureiro');
-      const painelConsolidado = document.getElementById('painel-consolidado-tesoureiro');
-      const btnSupervisaoPG = document.getElementById('btn-consolidado-supervisao-pg');
-      const painelSupervisaoPG = document.getElementById('painel-supervisao-pastor-geral');
-      const btnDefinirSaldo = document.getElementById('btn-definir-saldo-anterior');
-      const btnCalcSupervisao = document.getElementById('btn-calcular-supervisao');
-      const btnTransportarSaldo = document.getElementById('btn-transportar-saldo');
-      const btnNovaEntrada = document.getElementById('btn-nova-entrada');
-      const btnNovaSaida = document.getElementById('btn-nova-saida');
-      const formCadastroMembro = document.getElementById('form-cadastro-membro');
+      if (ehPerfilOperacionalLocal() && usuarioLogado.congregacaoId) {
+        estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
+      }
+
       const tabCong = document.getElementById('tab-congregacoes');
       const tabUsr = document.getElementById('tab-usuarios');
+      const btnSupervisaoPg = document.getElementById('btn-consolidado-supervisao-pg');
+      const btnConsolidadoTes = document.getElementById('btn-consolidado-tesoureiro');
 
-      const ehAdmin = ehPerfilAdmin();
-      const ehPG = ehPerfilPastorGeral();
-      const ehOperacional = ehPerfilOperacionalLocal();
+      if (tabCong) tabCong.classList.toggle('hidden', !ehPerfilAdmin());
+      if (tabUsr) tabUsr.classList.toggle('hidden', !ehPerfilAdmin());
+      if (btnSupervisaoPg) btnSupervisaoPg.classList.toggle('hidden', !(ehPerfilPastorGeral() || ehPerfilAdmin()));
+      if (btnConsolidadoTes) btnConsolidadoTes.classList.toggle('hidden', ehPerfilPastorGeral());
 
-      if (ehOperacional) {
-        estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
-        if (btnConsolidado) btnConsolidado.classList.remove('hidden');
-        if (btnSupervisaoPG) btnSupervisaoPG.classList.add('hidden');
-        if (painelSupervisaoPG) painelSupervisaoPG.classList.add('hidden');
-        if (btnDefinirSaldo) btnDefinirSaldo.classList.add('hidden');
-        if (btnCalcSupervisao) btnCalcSupervisao.classList.remove('hidden');
-        if (btnTransportarSaldo) btnTransportarSaldo.classList.remove('hidden');
-        if (btnNovaEntrada) btnNovaEntrada.classList.remove('hidden');
-        if (btnNovaSaida) btnNovaSaida.classList.remove('hidden');
-        if (formCadastroMembro) formCadastroMembro.classList.remove('hidden');
-        if (tabCong) tabCong.classList.add('hidden');
-        if (tabUsr) tabUsr.classList.add('hidden');
-      } else if (ehPG) {
-        if (btnConsolidado) btnConsolidado.classList.add('hidden');
-        if (painelConsolidado) painelConsolidado.classList.add('hidden');
-        if (btnSupervisaoPG) btnSupervisaoPG.classList.remove('hidden');
-        if (btnDefinirSaldo) btnDefinirSaldo.classList.add('hidden');
-        if (btnCalcSupervisao) btnCalcSupervisao.classList.add('hidden');
-        if (btnTransportarSaldo) btnTransportarSaldo.classList.add('hidden');
-        if (btnNovaEntrada) btnNovaEntrada.classList.add('hidden');
-        if (btnNovaSaida) btnNovaSaida.classList.add('hidden');
-        if (formCadastroMembro) formCadastroMembro.classList.add('hidden');
-        if (tabCong) tabCong.classList.add('hidden');
-        if (tabUsr) tabUsr.classList.add('hidden');
-      } else if (ehAdmin) {
-        if (btnConsolidado) btnConsolidado.classList.add('hidden');
-        if (painelConsolidado) painelConsolidado.classList.add('hidden');
-        if (btnSupervisaoPG) btnSupervisaoPG.classList.add('hidden');
-        if (painelSupervisaoPG) painelSupervisaoPG.classList.add('hidden');
-        if (btnDefinirSaldo) btnDefinirSaldo.classList.remove('hidden');
-        if (btnCalcSupervisao) btnCalcSupervisao.classList.remove('hidden');
-        if (btnTransportarSaldo) btnTransportarSaldo.classList.remove('hidden');
-        if (btnNovaEntrada) btnNovaEntrada.classList.remove('hidden');
-        if (btnNovaSaida) btnNovaSaida.classList.remove('hidden');
-        if (formCadastroMembro) formCadastroMembro.classList.remove('hidden');
-        if (tabCong) tabCong.classList.remove('hidden');
-        if (tabUsr) tabUsr.classList.remove('hidden');
-      }
-
-      alternarAba('balancete');
       popularSelectCongregacoes();
       const selMes = document.getElementById('select-mes');
       const selAno = document.getElementById('select-ano');
       const memMes = document.getElementById('membros-filtro-mes');
       const memAno = document.getElementById('membros-filtro-ano');
-      const mesAtual = String(estadoSistema.mesSelecionado || 11);
-      const anoAtual = String(estadoSistema.anoSelecionado || 2026);
-      if (selMes) selMes.value = mesAtual;
-      if (selAno) selAno.value = anoAtual;
-      if (memMes) memMes.value = mesAtual;
-      if (memAno) memAno.value = anoAtual;
+      if (selMes) selMes.value = String(estadoSistema.mesSelecionado || 11);
+      if (selAno) selAno.value = String(estadoSistema.anoSelecionado || 2026);
+      if (memMes) memMes.value = String(estadoSistema.mesSelecionado || 11);
+      if (memAno) memAno.value = String(estadoSistema.anoSelecionado || 2026);
 
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      renderizarCongregacoes();
-      renderizarUsuarios();
-      renderizarConsolidadoTesoureiro();
-      if (ehPG) renderizarConsolidadoSupervisaoPastorGeral();
-    }
-
-    function sairDoSistema() {
-      usuarioLogado = null;
-      sessionStorage.removeItem(STORAGE_KEY_SESSAO);
-      document.getElementById('app-principal').classList.add('hidden');
-      document.getElementById('tela-login').classList.remove('hidden');
+      alternarAba('balancete');
     }
 
     function alternarAba(aba) {
-      const ehAdmin = ehPerfilAdmin();
-      if (!ehAdmin && (aba === 'congregacoes' || aba === 'usuarios')) {
-        aba = 'balancete';
-      }
       const abas = ['balancete', 'membros', 'congregacoes', 'usuarios'];
       for (const nome of abas) {
         const sec = document.getElementById(`sec-${nome}`);
         const btn = document.getElementById(`tab-${nome}`);
-        if (sec) sec.classList.toggle('hidden', nome !== aba);
+        const ativa = nome === aba;
+        if (sec) sec.classList.toggle('hidden', !ativa);
         if (btn) {
-          const oculto = !ehAdmin && (nome === 'congregacoes' || nome === 'usuarios');
-          btn.className = `${oculto ? 'hidden ' : ''}px-3 py-1.5 rounded-xl text-xs font-bold ${nome === aba ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'}`;
+          btn.className = ativa
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800';
         }
       }
+      if (aba === 'balancete') renderizarBalanceteOficial();
+      if (aba === 'membros') renderizarMembros();
+      if (aba === 'congregacoes') renderizarCongregacoes();
+      if (aba === 'usuarios') renderizarUsuarios();
+    }
+
+    function ehLancamentoSaldoAnterior(l) {
+      if (!l) return false;
+      return gerarChaveCanonica(l.categoria).includes('saldo anterior');
+    }
+
+    function obterSaldoAnteriorCompetencia(congId, ano, mes) {
+      const chave = obterChaveCompetencia(congId, ano, mes);
+      const mapa = estadoSistema.saldosAnterioresPorCompetencia || {};
+      if (Object.prototype.hasOwnProperty.call(mapa, chave)) {
+        return Number(parseMoeda(mapa[chave]).toFixed(2));
+      }
+      const lancSaldo = (estadoSistema.lancamentos || []).find(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === Number(ano) &&
+             Number(l.mes) === Number(mes) &&
+             ehLancamentoSaldoAnterior(l)
+      );
+      return lancSaldo ? normalizarValorPositivo(lancSaldo.valor) : 0;
     }
 
     function popularSelectCongregacoes() {
@@ -2593,48 +2601,64 @@
       if (usuarioLogado && String(usuarioLogado.id) === String(usr.id)) {
         usuarioLogado.perfil = usr.perfil;
         usuarioLogado.congregacaoId = usr.congregacaoId;
-        sessionStorage.setItem(STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
+        window.__gvcStorageSet('session', STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
         iniciarSessaoAplicacao();
       }
-
       renderizarUsuarios();
       await persistirNoSupabase();
-      mostrarToast(`Permissões de ${usr.nome} (${LABELS_PERFIS[novoPerfil]}) atualizadas!`);
+      mostrarToast('Permissões do usuário atualizadas!');
+    }
+
+    async function excluirUsuario(userId) {
+      if (!ehPerfilAdmin()) {
+        mostrarToast('Ação restrita ao Administrador.', 'erro');
+        return;
+      }
+      const usr = (estadoSistema.usuarios || []).find(u => String(u.id) === String(userId));
+      if (!usr) return;
+      if (String(usr.username || '').toLowerCase() === 'admin') {
+        mostrarToast('O usuário principal admin não pode ser excluído.', 'erro');
+        return;
+      }
+      estadoSistema.usuarios = (estadoSistema.usuarios || []).filter(u => String(u.id) !== String(userId));
+      renderizarUsuarios();
+      await persistirNoSupabase();
+      mostrarToast('Usuário removido.');
     }
 
     function renderizarUsuarios() {
       const tbody = document.getElementById('tbody-usuarios');
       if (!tbody) return;
-      const congregacoes = estadoSistema.congregacoes || [];
-
+      const congs = estadoSistema.congregacoes || [];
       tbody.innerHTML = (estadoSistema.usuarios || []).map(u => {
-        const perfilNorm = normalizarPerfilUsuario(u.perfil);
-        const ehPG = perfilNorm === 'PASTOR_GERAL';
-        const opcoesCong = ehPG
+        const perfilAtual = normalizarPerfilUsuario(u.perfil);
+        const ehGeral = perfilAtual === 'PASTOR_GERAL';
+        const opcoesCong = ehGeral
           ? '<option value="TODAS" selected>Todas as Congregações (Geral)</option>'
-          : congregacoes.map(c => `<option value="${escaparHTML(c.id)}" ${c.id === (u.congregacaoId || 'cong-1') ? 'selected' : ''}>${escaparHTML(c.nome)}</option>`).join('');
+          : congs.map(c => `<option value="${escaparHTML(c.id)}" ${c.id === u.congregacaoId ? 'selected' : ''}>${escaparHTML(c.nome)}</option>`).join('');
 
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-bold text-slate-900">${escaparHTML(u.nome)}</td>
             <td class="py-2.5 px-3 text-slate-700">${escaparHTML(u.username)}</td>
             <td class="py-2.5 px-3">
-              <select id="edit-usr-perfil-${escaparHTML(u.id)}" onchange="aoAlterarPerfilTabelaUsuario('${escaparHTML(u.id)}')" class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold bg-white">
-                <option value="ADMIN" ${perfilNorm === 'ADMIN' ? 'selected' : ''}>Administrador</option>
-                <option value="PASTOR_GERAL" ${perfilNorm === 'PASTOR_GERAL' ? 'selected' : ''}>Pastor Geral</option>
-                <option value="PASTOR_LOCAL" ${perfilNorm === 'PASTOR_LOCAL' ? 'selected' : ''}>Pastor Local</option>
-                <option value="TESOUREIRO" ${perfilNorm === 'TESOUREIRO' ? 'selected' : ''}>Tesoureiro(a)</option>
+              <select id="edit-usr-perfil-${escaparHTML(u.id)}" onchange="aoAlterarPerfilTabelaUsuario('${escaparHTML(u.id)}')" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold bg-white">
+                <option value="TESOUREIRO" ${perfilAtual === 'TESOUREIRO' ? 'selected' : ''}>Tesoureiro(a)</option>
+                <option value="PASTOR_LOCAL" ${perfilAtual === 'PASTOR_LOCAL' ? 'selected' : ''}>Pastor Local</option>
+                <option value="PASTOR_GERAL" ${perfilAtual === 'PASTOR_GERAL' ? 'selected' : ''}>Pastor Geral</option>
+                <option value="ADMIN" ${perfilAtual === 'ADMIN' ? 'selected' : ''}>Administrador</option>
               </select>
             </td>
             <td class="py-2.5 px-3">
-              <select id="edit-usr-cong-${escaparHTML(u.id)}" ${ehPG ? 'disabled' : ''} class="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold bg-white ${ehPG ? 'bg-slate-100 text-slate-500' : ''}">
+              <select id="edit-usr-cong-${escaparHTML(u.id)}" ${ehGeral ? 'disabled' : ''} class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold bg-white">
                 ${opcoesCong}
               </select>
             </td>
-            <td class="py-2.5 px-3 text-right">
-              <button type="button" onclick="salvarEdicaoUsuario('${escaparHTML(u.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">
-                Salvar
-              </button>
+            <td class="py-2.5 px-3 text-right space-x-1.5">
+              <button type="button" onclick="salvarEdicaoUsuario('${escaparHTML(u.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">Salvar</button>
+              ${String(u.username || '').toLowerCase() === 'admin'
+                ? ''
+                : `<button type="button" onclick="excluirUsuario('${escaparHTML(u.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px]">Excluir</button>`}
             </td>
           </tr>
         `;
@@ -2681,10 +2705,6 @@
     }
 
     function exportarBalanceteCSV() {
-      if (ehPerfilPastorGeral() && !competenciaEstaFechada()) {
-        mostrarToast('O Pastor Geral só pode exportar balancetes que estejam fechados.', 'erro');
-        return;
-      }
       const congId = obterCongregacaoIsoladaAtual();
       const mes = Number(estadoSistema.mesSelecionado || 11);
       const ano = Number(estadoSistema.anoSelecionado || 2026);
@@ -2915,8 +2935,8 @@
             rowsMem.forEach(m => mapM.set(m.id, {
               id: m.id,
               congregacaoId: m.congregacao_id || 'cong-1',
-              nome: m.nome,
-              telefone: m.telefone || '',
+              nome: higienizarTextoUTF8(m.nome || ''),
+              telefone: higienizarTextoUTF8(m.telefone || ''),
               ativo: m.ativo !== false
             }));
             estadoSistema.membros = filtrarMembrosValidos(Array.from(mapM.values()));
@@ -2926,15 +2946,21 @@
         estadoSistema.lancamentos = deduplicarLancamentos(lancamentosCombinados);
         garantirUsuariosPadrao();
         salvarEstadoLocal();
-        popularSelectCongregacoes();
-        renderizarBalanceteOficial();
-        renderizarMembros();
-        renderizarCongregacoes();
-        renderizarUsuarios();
-        if (ehPerfilPastorGeral()) renderizarConsolidadoSupervisaoPastorGeral();
-        if (!silencioso) mostrarToast(`Sincronizado! ${estadoSistema.lancamentos.length} lançamentos carregados.`);
+
+        if (usuarioLogado) {
+          popularSelectCongregacoes();
+          renderizarBalanceteOficial();
+          renderizarMembros();
+          renderizarCongregacoes();
+          renderizarUsuarios();
+        }
+        if (!silencioso) {
+          mostrarToast('Dados sincronizados com sucesso!');
+        }
       } catch (e) {
-        if (!silencioso) mostrarToast('Operando em cache local.', 'erro');
+        if (!silencioso) {
+          mostrarToast('Não foi possível sincronizar agora.', 'erro');
+        }
       }
     }
 
@@ -2942,10 +2968,24 @@
       await carregarTodosDadosSupabase(false);
     }
 
+    window.addEventListener('error', (event) => {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      console.warn('Erro interceptado e isolado:', event && event.message);
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      console.warn('Promessa rejeitada interceptada:', event && event.reason);
+    });
+
     async function inicializarSistemaSeguro() {
       try {
         carregarEstadoLocal();
-        const sessaoSalva = sessionStorage.getItem(STORAGE_KEY_SESSAO);
+        const sessaoSalva = window.__gvcStorageGet('session', STORAGE_KEY_SESSAO);
         if (sessaoSalva) {
           usuarioLogado = JSON.parse(sessaoSalva);
           if (usuarioLogado && usuarioLogado.username) {
@@ -2953,9 +2993,7 @@
           }
         }
         await carregarTodosDadosSupabase(true);
-      } catch (e) {
-        console.error('Erro controlado na inicialização GVC:', e);
-      }
+      } catch (e) {}
     }
 
     if (document.readyState === 'loading') {
@@ -2966,7 +3004,7 @@
 
     window.addEventListener('pageshow', () => {
       try {
-        const sessaoSalva = sessionStorage.getItem(STORAGE_KEY_SESSAO);
+        const sessaoSalva = window.__gvcStorageGet('session', STORAGE_KEY_SESSAO);
         if (!sessaoSalva) {
           usuarioLogado = null;
           const appEl = document.getElementById('app-principal');
