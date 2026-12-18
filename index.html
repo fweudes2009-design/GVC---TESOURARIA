@@ -221,7 +221,6 @@
     }
 
     /* Cores da borda superior conforme a identificação visual existente */
-    /* Verde (Entradas, Salvar, Criar, Adicionar, Entrar, Aba ativa) */
     #btn-nova-entrada,
     #form-login button[type="submit"],
     #form-cadastro-membro button[type="submit"],
@@ -235,7 +234,6 @@
       border-top-color: #16a34a;
     }
 
-    /* Vermelho (Saídas, Excluir, Sair) */
     #btn-nova-saida,
     #sec-congregacoes button.bg-rose-600,
     #sec-usuarios button.bg-rose-600,
@@ -243,13 +241,11 @@
       border-top-color: #dc2626;
     }
 
-    /* Laranja / Âmbar (Consolidado Geral, Fechar Relatório) */
     #btn-consolidado-tesoureiro,
     #btn-fechar-reabrir-competencia.bg-amber-700 {
       border-top-color: #d97706;
     }
 
-    /* Azul / Índigo (Consolidado Supervisão, Imprimir/PDF, Editar, Sincronizar, Ações neutras) */
     #btn-consolidado-supervisao-pg,
     #btn-calcular-supervisao,
     #btn-imprimir-pdf,
@@ -262,12 +258,11 @@
       border-top-color: #2563eb;
     }
 
-    /* Abas inativas na barra superior: borda superior discreta */
     header nav button:not(.bg-emerald-600):not([onclick*="sairDoSistema"]):not([onclick*="sincronizarTudoAdmin"]) {
       border-top-color: #94a3b8;
     }
 
-    /* Menu lateral esquerdo com botões maiores, letras pretas e borda azul ao clicar/ativo */
+    /* Menu lateral esquerdo em telas grandes */
     @media (min-width: 1024px) {
       #app-principal {
         flex-direction: row !important;
@@ -299,7 +294,6 @@
         gap: 0.35rem;
         flex: 1;
       }
-      /* Separa Sincronizar e Sair no rodapé do menu lateral */
       #app-principal > header nav button[onclick*="sincronizarTudoAdmin"] {
         margin-top: auto !important;
       }
@@ -354,7 +348,6 @@
       box-shadow: none !important;
     }
 
-    /* Botões de rodapé no menu lateral (Sincronizar / Sair) */
     #app-principal > header nav button[onclick*="sairDoSistema"] {
       color: #fca5a5 !important;
     }
@@ -372,7 +365,7 @@
       border-left-color: #38bdf8 !important;
     }
 
-    /* Cartões de indicadores (KPIs) no Consolidado Geral com borda superior colorida */
+    /* Cartões de indicadores (KPIs) no Consolidado Geral */
     #cards-resumo-consolidado-tesoureiro > div {
       background-color: #ffffff !important;
       border: 1px solid #e2e8f0 !important;
@@ -391,12 +384,10 @@
       border-top-color: #2563eb !important;
     }
 
-    /* Alinhamento uniforme da Folha do Balancete com os painéis superiores */
     .folha-balancete {
       max-width: 100% !important;
     }
 
-    /* Botões discretos e menores dentro da tabela do balancete (Editar, Excluir, Editar Saldo) */
     .tabela-balancete button {
       background-color: transparent !important;
       border: none !important;
@@ -464,13 +455,96 @@
         max-width: 100% !important;
         width: 100% !important;
       }
-      .folha-balancete {
+      .folha-balancete,
+      #painel-consolidado-tesoureiro,
+      #painel-supervisao-pastor-geral {
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
         max-width: 100% !important;
         width: 100% !important;
         margin: 0 auto !important;
+      }
+      body.gvc-print-consolidado .folha-balancete,
+      body.gvc-print-consolidado #painel-supervisao-pastor-geral {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body.gvc-print-consolidado #painel-consolidado-tesoureiro {
+        display: block !important;
+        visibility: visible !important;
+      }
+      body.gvc-print-supervisao .folha-balancete,
+      body.gvc-print-supervisao #painel-consolidado-tesoureiro {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body.gvc-print-supervisao #painel-supervisao-pastor-geral {
+        display: block !important;
+        visibility: visible !important;
+      }
+      body.gvc-print-balancete #painel-consolidado-tesoureiro,
+      body.gvc-print-balancete #painel-supervisao-pastor-geral {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body.gvc-print-balancete .folha-balancete {
+        display: block !important;
+        visibility: visible !important;
+      }
+      #gvc-print-root {
+        display: block !important;
+        visibility: visible !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #gvc-print-root * {
+        visibility: visible !important;
+      }
+      #modal-impressao-fallback,
+      #modal-impressao-fallback * {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body.gvc-print-ativo #app-principal,
+      body.gvc-print-ativo #tela-login,
+      body.gvc-print-ativo #toast-notificacao {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      body.gvc-print-ativo #gvc-print-root,
+      body.gvc-print-ativo #gvc-print-root * {
+        display: block !important;
+        visibility: visible !important;
+      }
+      body.gvc-print-ativo #gvc-print-root table {
+        display: table !important;
+        width: 100% !important;
+        border-collapse: collapse !important;
+      }
+      body.gvc-print-ativo #gvc-print-root thead {
+        display: table-header-group !important;
+      }
+      body.gvc-print-ativo #gvc-print-root tbody {
+        display: table-row-group !important;
+      }
+      body.gvc-print-ativo #gvc-print-root tr {
+        display: table-row !important;
+      }
+      body.gvc-print-ativo #gvc-print-root th,
+      body.gvc-print-ativo #gvc-print-root td {
+        display: table-cell !important;
+      }
+      body.gvc-print-ativo #gvc-print-root .grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.75rem !important;
+      }
+      #painel-consolidado-tesoureiro *,
+      #painel-supervisao-pastor-geral *,
+      .folha-balancete * {
+        visibility: visible !important;
       }
       .tabela-balancete thead th {
         background-color: #f8fafc !important;
@@ -520,7 +594,7 @@
 
   <!-- APLICAÇÃO PRINCIPAL -->
   <div id="app-principal" class="hidden min-h-screen flex flex-col">
-    <!-- BARRA SUPERIOR -->
+    <!-- BARRA SUPERIOR / MENU LATERAL -->
     <header class="no-print bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
       <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -625,7 +699,7 @@
         <!-- BANNER DE STATUS DE FECHAMENTO DA COMPETÊNCIA -->
         <div id="banner-status-fechamento" class="hidden no-print rounded-2xl px-4 py-3 bg-amber-50 border border-amber-300 text-amber-950 flex items-center justify-between gap-3">
           <div id="texto-status-fechamento" class="text-xs font-extrabold">
-            🔒 RELATÓRIO FECHADO PARA ESTA COMPETÊNCIA — Alterações, exclusões e novos lançamentos estão bloqueados.
+            RELATÓRIO FECHADO PARA ESTA COMPETÊNCIA — Alterações, exclusões e novos lançamentos estão bloqueados.
           </div>
         </div>
 
@@ -1062,13 +1136,37 @@
   <div id="modal-aviso-duplicidade" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-amber-300">
       <div class="flex items-center justify-between pb-3 border-b border-slate-200">
-        <h3 id="titulo-modal-duplicidade" class="text-base font-extrabold text-amber-800">⚠️ Atenção!</h3>
+        <h3 id="titulo-modal-duplicidade" class="text-base font-extrabold text-amber-800">Atenção!</h3>
         <button type="button" onclick="fecharModalAvisoDuplicidade()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
       </div>
       <p id="mensagem-modal-duplicidade" class="text-xs text-slate-700 mt-3 leading-relaxed whitespace-pre-line font-medium"></p>
       <div class="flex justify-end mt-5">
         <button type="button" onclick="fecharModalAvisoDuplicidade()" class="btn-acao-comum px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">Entendi</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRÉVIA DE IMPRESSÃO (FALLBACK QUANDO SANDBOX BLOQUEIA window.print) -->
+  <div id="modal-impressao-fallback" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 uppercase">Prévia para Impressão / PDF</h3>
+          <p class="text-[11px] text-slate-500">Se o diálogo nativo não abrir neste ambiente, use o botão abaixo ou Ctrl+P / Cmd+P.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="dispararImpressaoFallback()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+            Abrir Diálogo de Impressão
+          </button>
+          <button type="button" onclick="abrirRelatorioNovaJanelaPDF()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">
+            Abrir / Salvar PDF
+          </button>
+          <button type="button" onclick="fecharModalImpressaoFallback()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100">
+            Fechar
+          </button>
+        </div>
+      </div>
+      <div id="conteudo-impressao-fallback" class="p-6 overflow-y-auto bg-white"></div>
     </div>
   </div>
 
@@ -1287,9 +1385,10 @@
 
     function calcularSaldoFinalCompetencia(congId, ano, mes) {
       const alvoCong = normalizarIdCongregacaoEstrito(congId, 'cong-1');
+      const chave = obterChaveCompetencia(alvoCong, ano, mes);
       const saldoAnt = (estadoSistema.saldosAnterioresPorCompetencia &&
-        Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, obterChaveCompetencia(alvoCong, ano, mes)))
-        ? Number(estadoSistema.saldosAnterioresPorCompetencia[obterChaveCompetencia(alvoCong, ano, mes)]) || 0
+        Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chave))
+        ? Number(estadoSistema.saldosAnterioresPorCompetencia[chave]) || 0
         : 0;
 
       const lancs = (estadoSistema.lancamentos || []).filter(
@@ -1373,11 +1472,9 @@
 
     function obterSaldoAnteriorCompetencia(congId, ano, mes) {
       const chave = obterChaveCompetencia(congId, ano, mes);
-      // 1) Se houver saldo anterior calculado/definido para a competência, usa ele
       if (estadoSistema.saldosAnterioresPorCompetencia && Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chave)) {
         return Number(estadoSistema.saldosAnterioresPorCompetencia[chave]) || 0;
       }
-      // 2) Se houver lançamento explícito de Saldo Anterior no mês, usa ele
       const lancSaldo = (estadoSistema.lancamentos || []).find(
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
              Number(l.ano) === Number(ano) &&
@@ -1388,7 +1485,6 @@
         const val = normalizarValorPositivo(lancSaldo.valor);
         return normalizarTipoLancamento(lancSaldo.tipo) === 'SAIDA' ? -val : val;
       }
-      // 3) Caso contrário, calcula dinamicamente o saldo final do mês anterior (inclui negativos)
       const mesAnterior = Number(mes) === 1 ? 12 : Number(mes) - 1;
       const anoAnterior = Number(mes) === 1 ? Number(ano) - 1 : Number(ano);
       return calcularSaldoFinalCompetencia(congId, anoAnterior, mesAnterior);
@@ -1480,7 +1576,6 @@
              !ehLancamentoSaldoAnterior(l)
       ).sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
 
-      // Dízimos consolidados em uma linha e demais entradas listadas linha por linha com suas datas distintas
       let totalDizimos = 0;
       const listaOutrasEntradas = [];
       const listaSaidas = [];
@@ -1504,7 +1599,6 @@
 
       const linhas = [];
 
-      // Linha de Saldo Anterior (suporta positivo como Entrada e negativo como Saída/Dedução)
       const saldoAnteriorPositivo = saldoAnterior > 0 ? saldoAnterior : 0;
       const saldoAnteriorNegativo = saldoAnterior < 0 ? Math.abs(saldoAnterior) : 0;
       linhas.push(`
@@ -1618,7 +1712,6 @@
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId && !ehLancamentoSaldoAnterior(l)
       );
 
-      // Filtra estritamente os dízimos da competência selecionada (Mês/Ano)
       const lancsCompetencia = lancsCong.filter(
         l => Number(l.ano) === ano &&
              Number(l.mes) === mes &&
@@ -1690,7 +1783,6 @@
         `;
       }
 
-      // Tabela complementar 1: Ofertas da competência
       const tbodyOfertas = document.getElementById('tbody-ofertas-competencia');
       const tfootOfertas = document.getElementById('tfoot-ofertas-competencia');
       const badgeOfertas = document.getElementById('badge-competencia-ofertas');
@@ -1726,7 +1818,6 @@
         `;
       }
 
-      // Tabela complementar 2: Saídas da competência
       const tbodySaidas = document.getElementById('tbody-saidas-competencia');
       const tfootSaidas = document.getElementById('tfoot-saidas-competencia');
       const badgeSaidas = document.getElementById('badge-competencia-saidas');
@@ -2168,7 +2259,7 @@
         banner.classList.toggle('hidden', !fechada);
         if (textoBanner && fechada) {
           const infoExtra = detalhes ? ` (Fechado por ${detalhes.usuarioNome} em ${detalhes.dataHora})` : '';
-          textoBanner.textContent = `🔒 RELATÓRIO FECHADO PARA ESTA COMPETÊNCIA${infoExtra} — Alterações, exclusões e novos lançamentos estão bloqueados.`;
+          textoBanner.textContent = `RELATÓRIO FECHADO PARA ESTA COMPETÊNCIA${infoExtra} — Alterações, exclusões e novos lançamentos estão bloqueados.`;
         }
       }
       if (seloFolha) seloFolha.classList.toggle('hidden', !fechada);
@@ -2369,7 +2460,7 @@
       const modal = document.getElementById('modal-aviso-duplicidade');
       const tituloEl = document.getElementById('titulo-modal-duplicidade');
       const msgEl = document.getElementById('mensagem-modal-duplicidade');
-      if (tituloEl) tituloEl.textContent = titulo || '⚠️ Atenção!';
+      if (tituloEl) tituloEl.textContent = titulo || 'Atenção!';
       if (msgEl) msgEl.textContent = mensagem || '';
       if (modal) modal.classList.remove('hidden');
       mostrarToast('Lançamento duplicado bloqueado.', 'erro');
@@ -2416,7 +2507,7 @@
           const nomeComp = `${MESES_NOMES[mes] || mes}/${ano}`;
           const dataExistente = formatarDataBR(duplicado.data);
           abrirModalAvisoDuplicidade(
-            '⚠️ Dízimo já lançado na competência!',
+            'Dízimo já lançado na competência!',
             `O dízimo de "${descricao}" já foi registrado na competência ${nomeComp}${dataExistente ? ` (em ${dataExistente})` : ''} no valor de R$ ${formatarMoeda(duplicado.valor)}.\n\nNão é permitido lançar o mesmo dizimista duas vezes na mesma competência. Caso precise ajustar o valor, edite o lançamento existente na aba "Membros & Dizimistas".`
           );
           return;
@@ -2532,7 +2623,6 @@
              !ehLancamentoSaldoAnterior(l)
       );
 
-      // Bloqueia caso já tenha sido lançado Dízimo da Supervisão nesta competência
       const jaLancado = itensMes.find(
         l => normalizarTipoLancamento(l.tipo) === 'SAIDA' &&
              gerarChaveCanonica(l.categoria).includes('supervisao')
@@ -2541,7 +2631,7 @@
       if (jaLancado) {
         const dataExistente = formatarDataBR(jaLancado.data);
         abrirModalAvisoDuplicidade(
-          '⚠️ Dízimo da Supervisão já lançado!',
+          'Dízimo da Supervisão já lançado!',
           `O Dízimo da Supervisão GVC (10%) já foi lançado no balancete de ${nomeComp}${dataExistente ? ` (em ${dataExistente})` : ''} no valor de R$ ${formatarMoeda(jaLancado.valor)}.\n\nNão é permitido lançar novamente na mesma competência.`
         );
         return;
@@ -2801,7 +2891,6 @@
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
                 : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
             }">
-            <span>${fechada ? '✅' : '⏳'}</span>
             <span>${escaparHTML(c.nome)}</span>
             <span class="opacity-75">${fechada ? '(Fechado)' : '(Em aberto)'}</span>
           </button>
@@ -3149,6 +3238,20 @@
     }
 
     function imprimirBalanceteOficial() {
+      const limparImpressao = () => {
+        try {
+          document.body.classList.remove(
+            'gvc-print-ativo',
+            'gvc-print-consolidado',
+            'gvc-print-supervisao',
+            'gvc-print-balancete'
+          );
+          const rootPrint = document.getElementById('gvc-print-root');
+          if (rootPrint) rootPrint.remove();
+          window.removeEventListener('afterprint', limparImpressao);
+        } catch (_) {}
+      };
+
       try {
         const congId = obterCongregacaoIsoladaAtual();
         const ano = Number(estadoSistema.anoSelecionado || 2026);
@@ -3158,134 +3261,209 @@
           return;
         }
 
-        alternarAba('balancete');
-        renderizarBalanceteOficial();
-
+        const painelConsolidado = document.getElementById('painel-consolidado-tesoureiro');
+        const painelSupervisao = document.getElementById('painel-supervisao-pastor-geral');
         const folhaEl = document.querySelector('.folha-balancete');
-        if (!folhaEl) {
+
+        const consolidadoVisivel = painelConsolidado && !painelConsolidado.classList.contains('hidden');
+        const supervisaoVisivel = painelSupervisao && !painelSupervisao.classList.contains('hidden');
+
+        let origemClone = folhaEl;
+        let classeModo = 'gvc-print-balancete';
+        let tituloRelatorio = 'Balancete Oficial';
+
+        if (consolidadoVisivel) {
+          renderizarConsolidadoTesoureiro();
+          origemClone = painelConsolidado;
+          classeModo = 'gvc-print-consolidado';
+          tituloRelatorio = 'Consolidado Geral da Congregação';
+        } else if (supervisaoVisivel) {
+          renderizarConsolidadoSupervisaoPastorGeral();
+          origemClone = painelSupervisao;
+          classeModo = 'gvc-print-supervisao';
+          tituloRelatorio = 'Consolidado Dízimo da Supervisão GVC';
+        } else {
+          alternarAba('balancete');
+          renderizarBalanceteOficial();
+          origemClone = document.querySelector('.folha-balancete');
+          classeModo = 'gvc-print-balancete';
+          tituloRelatorio = 'Balancete Oficial';
+        }
+
+        if (!origemClone) {
           window.print();
           return;
         }
 
-        const cloneFolha = folhaEl.cloneNode(true);
-        cloneFolha.querySelectorAll('.no-print').forEach(el => el.remove());
+        const rootAntigo = document.getElementById('gvc-print-root');
+        if (rootAntigo) rootAntigo.remove();
 
-        const tituloDoc = (document.getElementById('titulo-unidade-folha')?.textContent || 'Balancete GVC').trim();
-        const subDoc = (document.getElementById('subtitulo-competencia-folha')?.textContent || '').trim();
+        const congObj = (estadoSistema.congregacoes || []).find(c => c.id === congId);
+        const nomeCong = congObj ? congObj.nome : 'GVC EMBU (SÃO PAULO / SP)';
+        const compTexto = `${MESES_NOMES[mes] || mes} / ${ano}`;
 
-        const htmlImpressao = `<!DOCTYPE html>
+        const printRoot = document.createElement('div');
+        printRoot.id = 'gvc-print-root';
+        printRoot.style.padding = '8px 0';
+
+        const cabecalho = document.createElement('div');
+        cabecalho.style.borderBottom = '2px solid #0f172a';
+        cabecalho.style.paddingBottom = '8px';
+        cabecalho.style.marginBottom = '14px';
+        cabecalho.style.display = 'flex';
+        cabecalho.style.justifyContent = 'space-between';
+        cabecalho.style.alignItems = 'flex-end';
+        cabecalho.innerHTML = `
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a;text-transform:uppercase;">${escaparHTML(nomeCong)}</div>
+            <div style="font-size:12px;font-weight:700;color:#334155;">${escaparHTML(tituloRelatorio)} — ${escaparHTML(compTexto)}</div>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:#0f172a;letter-spacing:0.15em;">GVC</div>
+        `;
+
+        const clone = origemClone.cloneNode(true);
+        clone.classList.remove('hidden');
+        clone.querySelectorAll('.no-print, button').forEach(el => el.remove());
+        clone.querySelectorAll('input').forEach(inp => {
+          const span = document.createElement('span');
+          span.textContent = inp.value || '';
+          inp.replaceWith(span);
+        });
+
+        printRoot.appendChild(cabecalho);
+        printRoot.appendChild(clone);
+        document.body.appendChild(printRoot);
+
+        // Preenche também a prévia do modal caso o iframe bloqueie window.print()
+        const modalFb = document.getElementById('modal-impressao-fallback');
+        const corpoFb = document.getElementById('conteudo-impressao-fallback');
+        if (modalFb && corpoFb) {
+          corpoFb.innerHTML = '';
+          corpoFb.appendChild(cabecalho.cloneNode(true));
+          corpoFb.appendChild(clone.cloneNode(true));
+        }
+
+        document.body.classList.add('gvc-print-ativo', classeModo);
+        window.addEventListener('afterprint', limparImpressao);
+
+        let disparouPrint = false;
+        try {
+          window.focus();
+          if (typeof window.print === 'function') {
+            window.print();
+            disparouPrint = true;
+          }
+        } catch (_) {
+          disparouPrint = false;
+        }
+
+        if (!disparouPrint) {
+          try { document.execCommand('print', false, null); } catch (__) {}
+        }
+
+        // Em iframes com sandbox restrito, window.print() pode ser ignorado silenciosamente.
+        // Exibimos a prévia limpa sem apagar o #gvc-print-root antes de fechar o modal.
+        setTimeout(() => {
+          const modalAtual = document.getElementById('modal-impressao-fallback');
+          if (modalAtual && document.body.classList.contains('gvc-print-ativo')) {
+            modalAtual.classList.remove('hidden');
+          }
+        }, 250);
+      } catch (e) {
+        limparImpressao();
+        try { window.print(); } catch (_) {}
+      }
+    }
+
+    function fecharModalImpressaoFallback() {
+      const modalFb = document.getElementById('modal-impressao-fallback');
+      if (modalFb) modalFb.classList.add('hidden');
+      document.body.classList.remove(
+        'gvc-print-ativo',
+        'gvc-print-consolidado',
+        'gvc-print-supervisao',
+        'gvc-print-balancete'
+      );
+      const rootPrint = document.getElementById('gvc-print-root');
+      if (rootPrint) rootPrint.remove();
+    }
+
+    function dispararImpressaoFallback() {
+      try {
+        if (!document.getElementById('gvc-print-root')) {
+          const corpoFb = document.getElementById('conteudo-impressao-fallback');
+          if (corpoFb && corpoFb.innerHTML.trim()) {
+            const printRoot = document.createElement('div');
+            printRoot.id = 'gvc-print-root';
+            printRoot.innerHTML = corpoFb.innerHTML;
+            document.body.appendChild(printRoot);
+          }
+        }
+        document.body.classList.add('gvc-print-ativo');
+
+        let abriu = false;
+        try {
+          if (window.top && window.top !== window && typeof window.top.print === 'function') {
+            window.top.focus();
+            window.top.print();
+            abriu = true;
+          }
+        } catch (_) {}
+
+        if (!abriu) {
+          window.focus();
+          window.print();
+        }
+      } catch (_) {
+        mostrarToast('Este navegador/iframe bloqueou o diálogo nativo. Use "Abrir / Salvar PDF".', 'erro');
+      }
+    }
+
+    function abrirRelatorioNovaJanelaPDF() {
+      try {
+        const corpoFb = document.getElementById('conteudo-impressao-fallback');
+        const htmlRelatorio = corpoFb ? corpoFb.innerHTML : '';
+        if (!htmlRelatorio.trim()) {
+          mostrarToast('Nenhum relatório carregado para exportar.', 'erro');
+          return;
+        }
+        const docHtml = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>${escaparHTML(tituloDoc)} - ${escaparHTML(subDoc)}</title>
+  <title>Relatório GVC — Impressão / PDF</title>
   <style>
-    @page { size: A4 portrait; margin: 12mm; }
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-      background: #ffffff;
-      color: #0f172a;
-      margin: 0;
-      padding: 0;
-    }
-    .hidden, .no-print { display: none !important; }
-    .folha-balancete { width: 100%; max-width: 100%; margin: 0 auto; padding: 4px; background: #ffffff; }
-    .flex { display: flex; }
-    .flex-col { flex-direction: column; }
-    .flex-1 { flex: 1 1 0%; }
-    .items-center { align-items: center; }
-    .justify-between { justify-content: space-between; }
-    .gap-4 { gap: 1rem; }
-    .gap-6 { gap: 1.5rem; }
-    .grid { display: grid; }
-    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .text-center { text-align: center; }
-    .text-left { text-align: left; }
-    .text-right { text-align: right; }
-    .uppercase { text-transform: uppercase; }
-    .font-bold { font-weight: 700; }
-    .font-semibold { font-weight: 600; }
-    .font-extrabold { font-weight: 800; }
-    .text-white { color: #ffffff; }
-    .text-slate-950 { color: #020617; }
-    .text-slate-900 { color: #0f172a; }
-    .text-slate-800 { color: #1e293b; }
-    .text-slate-700 { color: #334155; }
-    .bg-black { background-color: #000000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .bg-slate-100 { background-color: #f1f5f9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .rounded-full { border-radius: 9999px; }
-    .border-2 { border-width: 2px; border-style: solid; }
-    .border-t { border-top: 1px solid #1e293b; }
-    .border-slate-900 { border-color: #0f172a; }
-    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
-    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-    .pt-1\.5 { padding-top: 0.375rem; }
-    .pt-4 { padding-top: 1rem; }
-    .pb-5 { padding-bottom: 1.25rem; }
-    .pr-8 { padding-right: 2rem; }
-    .mx-2 { margin-left: 0.5rem; margin-right: 0.5rem; }
-    .mt-0\.5 { margin-top: 0.125rem; }
-    .mt-1 { margin-top: 0.25rem; }
-    .mt-1\.5 { margin-top: 0.375rem; }
-    .mt-12 { margin-top: 3rem; }
-    .mb-4 { margin-bottom: 1rem; }
-    .text-xl { font-size: 1.25rem; }
-    .text-lg { font-size: 1.125rem; }
-    .text-sm { font-size: 0.875rem; }
-    .text-xs { font-size: 0.75rem; }
-    .text-\[9px\] { font-size: 9px; }
-    .text-\[11px\] { font-size: 11px; }
-    .tracking-wider { letter-spacing: 0.05em; }
-    .tracking-\[0\.2em\] { letter-spacing: 0.2em; }
-    .w-1\/2 { width: 50%; }
-    .w-1\/6 { width: 16.666667%; }
-    .tabela-balancete { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    .tabela-balancete th, .tabela-balancete td { border: 1.5px solid #0f172a; padding: 6px 10px; }
-    .tabela-balancete thead th {
-      background-color: #f8fafc;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      font-weight: 800;
-      color: #0f172a;
-      text-transform: uppercase;
-      font-size: 11.5px;
-    }
+    body { font-family: Inter, Arial, sans-serif; margin: 20px; color: #0f172a; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
+    th, td { border: 1px solid #0f172a; padding: 6px 8px; }
+    thead th { background: #f8fafc; text-transform: uppercase; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    .grid > div { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; }
+    @media print { .no-print { display: none; } }
   </style>
 </head>
-<body>${cloneFolha.outerHTML}</body>
+<body>
+  <div class="no-print" style="margin-bottom:14px;text-align:right;">
+    <button onclick="window.print()" style="padding:8px 14px;font-weight:700;cursor:pointer;">Imprimir / Salvar PDF</button>
+  </div>
+  ${htmlRelatorio}
+</body>
 </html>`;
-
-        // 1) Tenta abrir janela dedicada de impressão (funciona perfeitamente em Chrome/Edge/Firefox e preview)
-        let janelaPrint = null;
-        try {
-          janelaPrint = window.open('', '_blank', 'width=900,height=700');
-        } catch (_) {
-          janelaPrint = null;
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, '_blank', 'noopener,noreferrer');
+        if (!win) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'relatorio_gvc_impressao.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          mostrarToast('Popup bloqueado: arquivo HTML de impressão baixado.');
         }
-
-        if (janelaPrint && janelaPrint.document) {
-          janelaPrint.document.open();
-          janelaPrint.document.write(htmlImpressao);
-          janelaPrint.document.close();
-          setTimeout(() => {
-            try {
-              janelaPrint.focus();
-              janelaPrint.print();
-            } catch (_) {}
-          }, 150);
-          return;
-        }
-
-        // 2) Fallback caso pop-ups estejam bloqueados: impressão direta da página atual (com @media print limpo)
-        window.focus();
-        window.print();
-      } catch (e) {
-        try {
-          window.focus();
-          window.print();
-        } catch (_) {
-          try { document.execCommand('print', false, null); } catch (__) {}
-        }
+        setTimeout(() => URL.revokeObjectURL(url), 15000);
+      } catch (_) {
+        mostrarToast('Não foi possível abrir o relatório em nova janela.', 'erro');
       }
     }
 
