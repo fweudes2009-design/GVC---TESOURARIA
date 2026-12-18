@@ -629,6 +629,18 @@
           </div>
         </div>
 
+        <!-- PAINEL DE AVISO DE FECHAMENTO DAS UNIDADES (PASTOR GERAL / ADMIN) -->
+        <div id="painel-aviso-fechamentos-pg" class="hidden no-print rounded-2xl p-4 bg-white border border-emerald-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase">Status de Fechamento das Igrejas</h3>
+              <p id="subtitulo-aviso-fechamentos-pg" class="text-[11px] text-slate-500">Acompanhamento dos balancetes fechados na competência selecionada</p>
+            </div>
+            <div id="resumo-aviso-fechamentos-pg" class="flex flex-wrap items-center gap-2 text-[11px] font-extrabold"></div>
+          </div>
+          <div id="lista-aviso-fechamentos-pg" class="flex flex-wrap gap-2"></div>
+        </div>
+
         <!-- PAINEL CONSOLIDADO DÍZIMO SUPERVISÃO GVC (EXCLUSIVO PASTOR GERAL / ADMIN) -->
         <div id="painel-supervisao-pastor-geral" class="hidden no-print bg-white rounded-2xl p-5 shadow-sm border border-indigo-200 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -861,7 +873,7 @@
       <section id="sec-congregacoes" class="hidden space-y-5">
         <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
           <h2 class="text-base font-extrabold text-slate-900">Congregações Cadastradas</h2>
-          <p class="text-xs text-slate-500">Unidades, pastores dirigentes, tesoureiros responsáveis e telefones de contato</p>
+          <p class="text-xs text-slate-500">Igrejas, pastores dirigentes, tesoureiros responsáveis e telefones de contato</p>
           <form id="form-congregacao" onsubmit="cadastrarCongregacaoForm(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3 mt-4">
             <input type="hidden" id="edit-cong-id" value="">
             <input type="text" id="nova-cong-nome" required placeholder="Nome da Congregação" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
@@ -1260,6 +1272,14 @@
       return s;
     }
 
+    function obterDataHojeISO() {
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoje.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
     function ehLancamentoSaldoAnterior(l) {
       if (!l) return false;
       return gerarChaveCanonica(l.categoria || '').includes('saldo anterior');
@@ -1267,42 +1287,42 @@
 
     function obterSaldoAnteriorCompetencia(congId, ano, mes) {
       const chave = obterChaveCompetencia(congId, ano, mes);
+      // 1) Se houver saldo anterior calculado/definido para a competência, usa ele
       if (estadoSistema.saldosAnterioresPorCompetencia && Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chave)) {
         return Number(estadoSistema.saldosAnterioresPorCompetencia[chave]) || 0;
       }
+      // 2) Se houver lançamento explícito de Saldo Anterior no mês, usa ele
       const lancSaldo = (estadoSistema.lancamentos || []).find(
         l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
              Number(l.ano) === Number(ano) &&
              Number(l.mes) === Number(mes) &&
              ehLancamentoSaldoAnterior(l)
       );
-      if (!lancSaldo) return 0;
-      const val = normalizarValorPositivo(lancSaldo.valor);
-      return normalizarTipoLancamento(lancSaldo.tipo) === 'SAIDA' ? -val : val;
-    }
-
-    function abrirModalEsqueciSenha() {
-      const modal = document.getElementById('modal-esqueci-senha-login');
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function fecharModalEsqueciSenha() {
-      const modal = document.getElementById('modal-esqueci-senha-login');
-      if (modal) modal.classList.add('hidden');
+      if (lancSaldo) {
+        const val = normalizarValorPositivo(lancSaldo.valor);
+        return normalizarTipoLancamento(lancSaldo.tipo) === 'SAIDA' ? -val : val;
+      }
+      // 3) Caso contrário, calcula dinamicamente o saldo final do mês anterior (inclui negativos)
+      const mesAnterior = Number(mes) === 1 ? 12 : Number(mes) - 1;
+      const anoAnterior = Number(mes) === 1 ? Number(ano) - 1 : Number(ano);
+      return calcularSaldoFinalCompetencia(congId, anoAnterior, mesAnterior);
     }
 
     function calcularSaldoFinalCompetencia(congId, ano, mes, profundidade = 0) {
       if (profundidade > 24) return 0;
-      const chave = obterChaveCompetencia(congId, ano, mes);
+      const congNormalizada = normalizarIdCongregacaoEstrito(congId, 'cong-1');
+      const anoNum = Number(ano) || 2026;
+      const mesNum = Number(mes) || 11;
+      const chave = obterChaveCompetencia(congNormalizada, anoNum, mesNum);
       let saldoAnt = 0;
 
       if (estadoSistema.saldosAnterioresPorCompetencia && Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chave)) {
         saldoAnt = Number(estadoSistema.saldosAnterioresPorCompetencia[chave]) || 0;
       } else {
         const lancSaldo = (estadoSistema.lancamentos || []).find(
-          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-               Number(l.ano) === Number(ano) &&
-               Number(l.mes) === Number(mes) &&
+          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congNormalizada &&
+               Number(l.ano) === anoNum &&
+               Number(l.mes) === mesNum &&
                ehLancamentoSaldoAnterior(l)
         );
         if (lancSaldo) {
@@ -1312,9 +1332,9 @@
       }
 
       const lancsMes = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.ano) === Number(ano) &&
-             Number(l.mes) === Number(mes) &&
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congNormalizada &&
+             Number(l.ano) === anoNum &&
+             Number(l.mes) === mesNum &&
              !ehLancamentoSaldoAnterior(l)
       );
 
@@ -1360,182 +1380,36 @@
       calcularELancarSaldoAnteriorAutomatico();
     }
 
-    function fecharModalConfigBanco() {
-      const modal = document.getElementById('modal-config-banco');
+    function fecharModalSaldoAnterior() {
+      const modal = document.getElementById('modal-saldo-anterior');
       if (modal) modal.classList.add('hidden');
     }
 
-    async function salvarConfigBancoForm(event) {
+    async function salvarSaldoAnteriorForm(event) {
       event.preventDefault();
-      const url = (document.getElementById('cfg-supabase-url')?.value || '').trim();
-      const key = (document.getElementById('cfg-supabase-key')?.value || '').trim();
-      if (!url || !key) return;
-      window.__gvcStorageSet('local', STORAGE_KEY_CONFIG, JSON.stringify({ url, key }));
-      fecharModalConfigBanco();
-      await carregarTodosDadosSupabase(false);
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const chave = obterChaveCompetencia(congId, ano, mes);
+      const valor = Number(parseMoeda(document.getElementById('input-saldo-anterior')?.value || '0').toFixed(2));
+
+      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
+      estadoSistema.saldosAnterioresPorCompetencia[chave] = valor;
+
+      fecharModalSaldoAnterior();
+      invalidarSaldoAnteriorMesSeguinte(congId, ano, mes);
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast(`Saldo anterior (${valor < 0 ? '-' : ''}R$ ${formatarMoeda(Math.abs(valor))}) atualizado!`);
     }
 
-    async function realizarLogin(event) {
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      const userInput = (document.getElementById('login-usuario')?.value || '').trim();
-      const passInput = document.getElementById('login-senha')?.value || '';
-      const erroEl = document.getElementById('login-erro');
-      if (erroEl) erroEl.classList.add('hidden');
-
-      garantirUsuariosPadrao();
-
-      let encontrado = (estadoSistema.usuarios || []).find(u =>
-        u && u.ativo !== false &&
-        String(u.username || '').trim().toLowerCase() === userInput.toLowerCase() &&
-        String(u.senhaHash || '') === passInput
-      );
-
-      if (!encontrado) {
-        await carregarTodosDadosSupabase(true);
-        garantirUsuariosPadrao();
-        encontrado = (estadoSistema.usuarios || []).find(u =>
-          u && u.ativo !== false &&
-          String(u.username || '').trim().toLowerCase() === userInput.toLowerCase() &&
-          String(u.senhaHash || '') === passInput
-        );
-      }
-
-      if (!encontrado) {
-        if (erroEl) {
-          erroEl.textContent = 'Usuário ou senha inválidos. Verifique suas credenciais e tente novamente.';
-          erroEl.classList.remove('hidden');
-        }
-        mostrarToast('Usuário ou senha inválidos.', 'erro');
-        return;
-      }
-
-      const perfilNorm = normalizarPerfilUsuario(encontrado.perfil);
-      usuarioLogado = {
-        id: encontrado.id,
-        nome: encontrado.nome,
-        username: encontrado.username,
-        telefone: encontrado.telefone || '',
-        perfil: perfilNorm,
-        congregacaoId: (perfilNorm === 'ADMIN' || perfilNorm === 'PASTOR_GERAL')
-          ? ''
-          : normalizarIdCongregacaoEstrito(encontrado.congregacaoId, 'cong-1')
-      };
-
-      window.__gvcStorageSet('session', STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
-      iniciarSessaoAplicacao();
-      mostrarToast(`Bem-vindo(a), ${usuarioLogado.nome}!`);
-    }
-
-    function sairDoSistema() {
-      usuarioLogado = null;
-      window.__gvcStorageRemove('session', STORAGE_KEY_SESSAO);
-      const appEl = document.getElementById('app-principal');
-      const loginEl = document.getElementById('tela-login');
-      if (appEl) appEl.classList.add('hidden');
-      if (loginEl) loginEl.classList.remove('hidden');
-      const senhaEl = document.getElementById('login-senha');
-      if (senhaEl) senhaEl.value = '';
-    }
-
-    function iniciarSessaoAplicacao() {
-      if (!usuarioLogado) return;
-      const loginEl = document.getElementById('tela-login');
-      const appEl = document.getElementById('app-principal');
-      if (loginEl) loginEl.classList.add('hidden');
-      if (appEl) appEl.classList.remove('hidden');
-
-      const perfil = normalizarPerfilUsuario(usuarioLogado.perfil);
-      const infoEl = document.getElementById('info-usuario-logado');
-      if (infoEl) {
-        infoEl.textContent = `${usuarioLogado.nome} • ${LABELS_PERFIS[perfil] || perfil}`;
-      }
-
-      if (ehPerfilOperacionalLocal() && usuarioLogado.congregacaoId) {
-        estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
-      }
-
-      const tabCong = document.getElementById('tab-congregacoes');
-      const tabUsr = document.getElementById('tab-usuarios');
-      const btnSupervisaoPg = document.getElementById('btn-consolidado-supervisao-pg');
-      const btnConsolidadoTes = document.getElementById('btn-consolidado-tesoureiro');
-
-      // Tesoureiro e Pastor Local não veem Congregações nem Usuários; Pastor Geral vê Congregações (leitura); Admin vê ambos
-      const ehTesoureiroOuLocal = perfil === 'TESOUREIRO' || perfil === 'PASTOR_LOCAL';
-      const mostrarCongregacoes = !ehTesoureiroOuLocal && (perfil === 'ADMIN' || perfil === 'PASTOR_GERAL');
-      const mostrarUsuarios = !ehTesoureiroOuLocal && perfil === 'ADMIN';
-      if (tabCong) {
-        tabCong.hidden = !mostrarCongregacoes;
-        tabCong.classList.toggle('hidden', !mostrarCongregacoes);
-      }
-      if (tabUsr) {
-        tabUsr.hidden = !mostrarUsuarios;
-        tabUsr.classList.toggle('hidden', !mostrarUsuarios);
-      }
-      if (btnSupervisaoPg) btnSupervisaoPg.classList.toggle('hidden', !(ehPerfilPastorGeral() || ehPerfilAdmin()));
-      if (btnConsolidadoTes) btnConsolidadoTes.classList.remove('hidden');
-
-      popularSelectCongregacoes();
-      atualizarSelectCongregacaoCadastroUsuario();
-
-      const selMes = document.getElementById('select-mes');
-      const selAno = document.getElementById('select-ano');
-      const memMes = document.getElementById('membros-filtro-mes');
-      const memAno = document.getElementById('membros-filtro-ano');
-      if (selMes) selMes.value = String(estadoSistema.mesSelecionado || 11);
-      if (selAno) selAno.value = String(estadoSistema.anoSelecionado || 2026);
-      if (memMes) memMes.value = String(estadoSistema.mesSelecionado || 11);
-      if (memAno) memAno.value = String(estadoSistema.anoSelecionado || 2026);
-
-      alternarAba('balancete');
-    }
-
-    function alternarAba(aba) {
-      if (aba === 'usuarios' && !ehPerfilAdmin()) {
-        aba = 'balancete';
-      }
-      if (aba === 'congregacoes' && !(ehPerfilAdmin() || ehPerfilPastorGeral())) {
-        aba = 'balancete';
-      }
-
-      const abas = ['balancete', 'membros', 'congregacoes', 'usuarios'];
-      for (const nome of abas) {
-        const sec = document.getElementById(`sec-${nome}`);
-        const btn = document.getElementById(`tab-${nome}`);
-        const ativa = nome === aba;
-        if (sec) sec.classList.toggle('hidden', !ativa);
-        if (btn) {
-          btn.classList.toggle('bg-emerald-600', ativa);
-          btn.classList.toggle('text-white', ativa);
-          btn.classList.toggle('text-slate-300', !ativa);
-          btn.classList.toggle('hover:bg-slate-800', !ativa);
-        }
-      }
-
-      if (aba === 'balancete') {
-        const painelCons = document.getElementById('painel-consolidado-tesoureiro');
-        const folhaBal = document.querySelector('.folha-balancete');
-        if (painelCons) painelCons.classList.add('hidden');
-        if (folhaBal) folhaBal.classList.remove('hidden');
-        renderizarBalanceteOficial();
-      }
-      if (aba === 'membros') renderizarMembros();
-      if (aba === 'congregacoes') renderizarCongregacoes();
-      if (aba === 'usuarios') renderizarUsuarios();
-    }
-
-    function popularSelectCongregacoes() {
-      const congs = filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []);
-      const atual = obterCongregacaoIsoladaAtual();
-      const bloqueadoLocal = ehPerfilOperacionalLocal();
-
-      for (const idSel of ['select-congregacao', 'membros-filtro-congregacao']) {
-        const sel = document.getElementById(idSel);
-        if (!sel) continue;
-        sel.innerHTML = congs.map(c =>
-          `<option value="${escaparHTML(c.id)}" ${c.id === atual ? 'selected' : ''}>${escaparHTML(c.nome)}</option>`
-        ).join('');
-        sel.value = atual;
-        sel.disabled = bloqueadoLocal;
+    function invalidarSaldoAnteriorMesSeguinte(congId, ano, mes) {
+      const mesSeg = Number(mes) === 12 ? 1 : Number(mes) + 1;
+      const anoSeg = Number(mes) === 12 ? Number(ano) + 1 : Number(ano);
+      const chaveSeg = obterChaveCompetencia(congId, anoSeg, mesSeg);
+      if (estadoSistema.saldosAnterioresPorCompetencia && Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chaveSeg)) {
+        delete estadoSistema.saldosAnterioresPorCompetencia[chaveSeg];
       }
     }
 
@@ -1732,6 +1606,7 @@
 
       tbody.innerHTML = linhas.join('');
       atualizarInterfaceFechamentoCompetencia();
+      renderizarAvisoFechamentosPastorGeral();
     }
 
     function renderizarMembros() {
@@ -1901,17 +1776,23 @@
       if (!Array.isArray(estadoSistema.usuarios)) estadoSistema.usuarios = [];
       const padroes = [
         { id: 'usr-admin', nome: 'Administrador Geral GVC', username: 'admin', telefone: '', perfil: 'ADMIN', congregacaoId: '', senhaHash: 'gvc2026', ativo: true },
-        { id: 'usr-embu', nome: 'Tesoureiro GVC Embu', username: 'gvcembu', telefone: '', perfil: 'TESOUREIRO', congregacaoId: 'cong-1', senhaHash: 'Gvcembu', ativo: true }
+        { id: 'usr-embu', nome: 'Tesoureiro GVC Embu', username: 'gvcembu', telefone: '', perfil: 'TESOUREIRO', congregacaoId: 'cong-1', senhaHash: 'Gvcembu', ativo: true },
+        { id: 'usr-pastor-geral-teste', nome: 'Pastor Geral (Teste)', username: 'teste', telefone: '', perfil: 'PASTOR_GERAL', congregacaoId: '', senhaHash: 'teste', ativo: true }
       ];
       for (const p of padroes) {
         const existente = estadoSistema.usuarios.find(u => String(u.username || '').trim().toLowerCase() === p.username.toLowerCase());
         if (!existente) {
           estadoSistema.usuarios.push(p);
         } else {
-          if (p.username === 'admin' || p.username === 'gvcembu' || !existente.senhaHash || !String(existente.senhaHash).trim()) {
+          if (p.username === 'teste') {
+            existente.nome = p.nome;
+            existente.perfil = 'PASTOR_GERAL';
+            existente.congregacaoId = '';
+            existente.senhaHash = p.senhaHash;
+          } else if (!existente.senhaHash || !String(existente.senhaHash).trim()) {
             existente.senhaHash = p.senhaHash;
           }
-          if (normalizarPerfilUsuario(existente.perfil) === 'ADMIN') {
+          if (normalizarPerfilUsuario(existente.perfil) === 'ADMIN' || normalizarPerfilUsuario(existente.perfil) === 'PASTOR_GERAL') {
             existente.congregacaoId = '';
           }
           existente.ativo = true;
@@ -2142,12 +2023,21 @@
 
       const btnCsv = document.getElementById('btn-exportar-csv');
       const btnPdf = document.getElementById('btn-imprimir-pdf');
+      const bloquearImpressaoPastorGeral = somenteLeitura && !fechada;
       for (const btnExp of [btnCsv, btnPdf]) {
         if (!btnExp) continue;
-        btnExp.disabled = false;
-        btnExp.removeAttribute('disabled');
-        btnExp.classList.remove('opacity-50', 'cursor-not-allowed', 'hidden');
-        btnExp.title = '';
+        btnExp.classList.remove('hidden');
+        if (bloquearImpressaoPastorGeral) {
+          btnExp.disabled = true;
+          btnExp.setAttribute('disabled', 'disabled');
+          btnExp.classList.add('opacity-50', 'cursor-not-allowed');
+          btnExp.title = 'Aguardando o Tesoureiro fechar o relatório desta competência para liberar a impressão.';
+        } else {
+          btnExp.disabled = false;
+          btnExp.removeAttribute('disabled');
+          btnExp.classList.remove('opacity-50', 'cursor-not-allowed');
+          btnExp.title = '';
+        }
       }
     }
 
@@ -2189,6 +2079,250 @@
         await persistirNoSupabase();
         mostrarToast(`Relatório de ${MESES_NOMES[mes] || mes}/${ano} fechado com sucesso!`);
       }
+    }
+
+    function atualizarSelectCongregacaoCadastroUsuario() {
+      const selPerfil = document.getElementById('novo-usr-perfil');
+      const selCong = document.getElementById('novo-usr-congregacao');
+      if (!selCong) return;
+
+      const perfil = normalizarPerfilUsuario(selPerfil ? selPerfil.value : 'TESOUREIRO');
+      const semVinculo = perfil === 'ADMIN' || perfil === 'PASTOR_GERAL';
+      const congs = filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []);
+
+      if (semVinculo) {
+        selCong.innerHTML = '<option value="">Sem vínculo (Acesso Geral)</option>';
+        selCong.value = '';
+        selCong.disabled = true;
+      } else {
+        selCong.disabled = false;
+        selCong.innerHTML = congs.map(c =>
+          `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`
+        ).join('');
+      }
+    }
+
+    async function persistirNoSupabase() {
+      salvarEstadoLocal();
+      try {
+        const { url, key } = obterConfigSupabase();
+        const headers = criarHeadersSupabase(key, {
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates'
+        });
+
+        await fetch(`${url}/rest/v1/gvc_estado_sistema`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            id: 'principal',
+            dados_json: estadoSistema,
+            atualizado_em: new Date().toISOString()
+          })
+        });
+      } catch (e) {}
+    }
+
+    function aoAlterarCategoriaSelectLancamento() {
+      const sel = document.getElementById('lanc-categoria-select');
+      const inputCat = document.getElementById('lanc-categoria');
+      if (!sel || !inputCat) return;
+      const ehOutros = sel.value === 'OUTROS';
+      inputCat.classList.toggle('hidden', !ehOutros);
+      inputCat.required = ehOutros;
+      if (ehOutros) {
+        inputCat.focus();
+      } else {
+        inputCat.value = '';
+      }
+    }
+
+    function abrirModalLancamento(tipo = 'ENTRADA') {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const modal = document.getElementById('modal-lancamento');
+      const titulo = document.getElementById('titulo-modal-lancamento');
+      const idEl = document.getElementById('lanc-id');
+      const tipoEl = document.getElementById('lanc-tipo');
+      const dataEl = document.getElementById('lanc-data');
+      const selCat = document.getElementById('lanc-categoria-select');
+      const inputCat = document.getElementById('lanc-categoria');
+      const descEl = document.getElementById('lanc-descricao');
+      const valEl = document.getElementById('lanc-valor');
+
+      if (idEl) idEl.value = '';
+      if (tipoEl) tipoEl.value = normalizarTipoLancamento(tipo);
+      if (dataEl) dataEl.value = obterDataHojeISO();
+      if (selCat) selCat.value = tipo === 'SAIDA' ? 'Aluguel do Prédio' : 'Dizimos';
+      if (inputCat) {
+        inputCat.value = '';
+        inputCat.classList.add('hidden');
+        inputCat.required = false;
+      }
+      if (descEl) descEl.value = '';
+      if (valEl) valEl.value = '';
+      if (titulo) titulo.textContent = tipo === 'SAIDA' ? 'Nova Saída no Balancete' : 'Nova Entrada no Balancete';
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function fecharModalLancamento() {
+      const modal = document.getElementById('modal-lancamento');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function fecharModalAvisoDuplicidade() {
+      const modal = document.getElementById('modal-aviso-duplicidade');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function abrirModalAvisoDuplicidade(titulo, mensagem) {
+      const modal = document.getElementById('modal-aviso-duplicidade');
+      const tituloEl = document.getElementById('titulo-modal-duplicidade');
+      const msgEl = document.getElementById('mensagem-modal-duplicidade');
+      if (tituloEl) tituloEl.textContent = titulo || '⚠️ Atenção!';
+      if (msgEl) msgEl.textContent = mensagem || '';
+      if (modal) modal.classList.remove('hidden');
+      mostrarToast('Lançamento duplicado bloqueado.', 'erro');
+    }
+
+    async function salvarLancamentoForm(event) {
+      event.preventDefault();
+      if (verificarBloqueioCompetenciaFechada()) return;
+
+      const idExistente = (document.getElementById('lanc-id')?.value || '').trim();
+      const tipo = normalizarTipoLancamento(document.getElementById('lanc-tipo')?.value || 'ENTRADA');
+      const data = (document.getElementById('lanc-data')?.value || '').trim();
+      const selCat = document.getElementById('lanc-categoria-select');
+      const rawCategoria = (selCat && selCat.value !== 'OUTROS')
+        ? selCat.value
+        : (document.getElementById('lanc-categoria')?.value || '');
+      const categoria = higienizarTextoUTF8(rawCategoria);
+      const descricao = higienizarTextoUTF8(document.getElementById('lanc-descricao')?.value || '');
+      const valor = normalizarValorPositivo(document.getElementById('lanc-valor')?.value || '0');
+
+      if (!categoria || valor <= 0) {
+        mostrarToast('Informe uma categoria válida e um valor maior que zero.', 'erro');
+        return;
+      }
+
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const catCanon = gerarChaveCanonica(categoria);
+      const descCanon = gerarChaveCanonica(descricao);
+
+      if (tipo === 'ENTRADA' && catCanon.startsWith('dizimo') && descCanon && ehNomeMembroIndividual(descricao)) {
+        const duplicado = (estadoSistema.lancamentos || []).find(l => {
+          if (idExistente && String(l.id) === idExistente) return false;
+          if (normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') !== congId) return false;
+          if (Number(l.ano) !== ano || Number(l.mes) !== mes) return false;
+          if (normalizarTipoLancamento(l.tipo) !== 'ENTRADA') return false;
+          if (!gerarChaveCanonica(l.categoria).startsWith('dizimo')) return false;
+          const nomeExistenteCanon = gerarChaveCanonica(l.membro_nome || l.descricao || '');
+          return nomeExistenteCanon === descCanon;
+        });
+
+        if (duplicado) {
+          const nomeComp = `${MESES_NOMES[mes] || mes}/${ano}`;
+          const dataExistente = formatarDataBR(duplicado.data);
+          abrirModalAvisoDuplicidade(
+            '⚠️ Dízimo já lançado na competência!',
+            `O dízimo de "${descricao}" já foi registrado na competência ${nomeComp}${dataExistente ? ` (em ${dataExistente})` : ''} no valor de R$ ${formatarMoeda(duplicado.valor)}.\n\nNão é permitido lançar o mesmo dizimista duas vezes na mesma competência. Caso precise ajustar o valor, edite o lançamento existente na aba "Membros & Dizimistas".`
+          );
+          return;
+        }
+      }
+
+      if (idExistente) {
+        const alvo = (estadoSistema.lancamentos || []).find(l => String(l.id) === idExistente);
+        if (alvo) {
+          alvo.tipo = tipo;
+          alvo.data = data;
+          alvo.categoria = categoria;
+          alvo.descricao = descricao || categoria;
+          alvo.membro_nome = descricao || categoria;
+          alvo.valor = valor;
+        }
+        mostrarToast('Lançamento atualizado com sucesso!');
+      } else {
+        estadoSistema.lancamentos.push({
+          id: `lanc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          congregacaoId: congId,
+          ano,
+          mes,
+          data: data || obterDataHojeISO(),
+          tipo,
+          categoria,
+          descricao: descricao || categoria,
+          membro_nome: descricao || categoria,
+          valor
+        });
+        mostrarToast('Lançamento registrado com sucesso!');
+      }
+
+      fecharModalLancamento();
+      invalidarSaldoAnteriorMesSeguinte(congId, ano, mes);
+      renderizarBalanceteOficial();
+      renderizarMembros();
+      await persistirNoSupabase();
+    }
+
+    function editarLancamento(lancId) {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const item = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(lancId));
+      if (!item) return;
+
+      const modal = document.getElementById('modal-lancamento');
+      const titulo = document.getElementById('titulo-modal-lancamento');
+      const idEl = document.getElementById('lanc-id');
+      const tipoEl = document.getElementById('lanc-tipo');
+      const dataEl = document.getElementById('lanc-data');
+      const selCat = document.getElementById('lanc-categoria-select');
+      const inputCat = document.getElementById('lanc-categoria');
+      const descEl = document.getElementById('lanc-descricao');
+      const valEl = document.getElementById('lanc-valor');
+
+      if (idEl) idEl.value = item.id;
+      if (tipoEl) tipoEl.value = normalizarTipoLancamento(item.tipo);
+      if (dataEl) dataEl.value = item.data || obterDataHojeISO();
+
+      const opcoes = selCat ? Array.from(selCat.options).map(o => o.value) : [];
+      if (selCat && opcoes.includes(item.categoria)) {
+        selCat.value = item.categoria;
+        if (inputCat) {
+          inputCat.value = '';
+          inputCat.classList.add('hidden');
+          inputCat.required = false;
+        }
+      } else if (selCat) {
+        selCat.value = 'OUTROS';
+        if (inputCat) {
+          inputCat.value = item.categoria || '';
+          inputCat.classList.remove('hidden');
+          inputCat.required = true;
+        }
+      }
+
+      if (descEl) descEl.value = item.descricao || item.membro_nome || '';
+      if (valEl) valEl.value = formatarMoeda(item.valor);
+      if (titulo) titulo.textContent = 'Editar Lançamento';
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    async function excluirLancamento(lancId) {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const alvo = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(lancId));
+      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => String(l.id) !== String(lancId));
+      if (alvo) {
+        invalidarSaldoAnteriorMesSeguinte(
+          normalizarIdCongregacaoEstrito(alvo.congregacaoId, 'cong-1'),
+          Number(alvo.ano),
+          Number(alvo.mes)
+        );
+      }
+      renderizarBalanceteOficial();
+      renderizarMembros();
+      await persistirNoSupabase();
+      mostrarToast('Lançamento excluído.');
     }
 
     async function calcularELancarDizimoSupervisao() {
@@ -2244,7 +2378,7 @@
           congregacaoId: congId,
           ano,
           mes,
-          data: `${ano}-${String(mes).padStart(2, '0')}-28`,
+          data: obterDataHojeISO(),
           tipo: 'SAIDA',
           categoria: 'DIZIMO DA SUPERVISÃO',
           descricao: `10% sobre entradas de ${nomeComp} (R$ ${formatarMoeda(totalEntradas)})`,
@@ -2330,6 +2464,8 @@
     function alternarPainelConsolidadoTesoureiro() {
       const painel = document.getElementById('painel-consolidado-tesoureiro');
       const folhaBal = document.querySelector('.folha-balancete');
+      const btnBal = document.getElementById('tab-balancete');
+      const btnCons = document.getElementById('btn-consolidado-tesoureiro');
       if (!painel) return;
 
       const secBalancete = document.getElementById('sec-balancete');
@@ -2345,6 +2481,17 @@
       const consolidadoAberto = !painel.classList.contains('hidden');
       if (folhaBal) {
         folhaBal.classList.toggle('hidden', consolidadoAberto);
+      }
+
+      if (btnCons) {
+        btnCons.classList.toggle('bg-emerald-600', consolidadoAberto);
+        btnCons.classList.toggle('text-white', consolidadoAberto);
+      }
+      if (btnBal) {
+        btnBal.classList.toggle('bg-emerald-600', !consolidadoAberto);
+        btnBal.classList.toggle('text-white', !consolidadoAberto);
+        btnBal.classList.toggle('text-slate-300', consolidadoAberto);
+        btnBal.classList.toggle('hover:bg-slate-800', consolidadoAberto);
       }
 
       if (consolidadoAberto) {
@@ -2423,6 +2570,61 @@
       }
     }
 
+    function renderizarAvisoFechamentosPastorGeral() {
+      const painel = document.getElementById('painel-aviso-fechamentos-pg');
+      const subEl = document.getElementById('subtitulo-aviso-fechamentos-pg');
+      const resumoEl = document.getElementById('resumo-aviso-fechamentos-pg');
+      const listaEl = document.getElementById('lista-aviso-fechamentos-pg');
+      if (!painel || !resumoEl || !listaEl) return;
+
+      const mostrar = ehPerfilPastorGeral() || ehPerfilAdmin();
+      painel.classList.toggle('hidden', !mostrar);
+      if (!mostrar) return;
+
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const nomeComp = `${MESES_NOMES[mes] || mes}/${ano}`;
+      const congs = filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []);
+
+      if (subEl) {
+        subEl.textContent = `Acompanhamento dos balancetes fechados na competência ${nomeComp}`;
+      }
+
+      let totalFechadas = 0;
+      const itensHtml = congs.map(c => {
+        const chave = obterChaveCompetencia(c.id, ano, mes);
+        const fechada = competenciaEstaFechada(c.id, ano, mes);
+        const det = (estadoSistema.detalhesFechamentoCompetencias || {})[chave];
+        if (fechada) totalFechadas += 1;
+
+        const tituloTooltip = fechada && det
+          ? `Fechado por ${det.usuarioNome} em ${det.dataHora}`
+          : (fechada ? 'Relatório fechado' : 'Aguardando fechamento pelo tesoureiro');
+
+        return `
+          <button type="button"
+            onclick="alterarCongregacaoAtiva('${escaparHTML(c.id)}')"
+            title="${escaparHTML(tituloTooltip)}"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition ${
+              fechada
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                : 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100'
+            }">
+            <span>${fechada ? '✅' : '⏳'}</span>
+            <span>${escaparHTML(c.nome)}</span>
+            <span class="opacity-75">${fechada ? '(Fechado)' : '(Em aberto)'}</span>
+          </button>
+        `;
+      }).join('');
+
+      const totalPendentes = congs.length - totalFechadas;
+      resumoEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">${totalFechadas} fechada(s)</span>
+        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${totalPendentes} em aberto</span>
+      `;
+      listaEl.innerHTML = itensHtml || '<span class="text-xs text-slate-400">Nenhuma congregação encontrada.</span>';
+    }
+
     function renderizarCongregacoes() {
       const container = document.getElementById('lista-congregacoes-cards');
       const formCong = document.getElementById('form-congregacao');
@@ -2432,8 +2634,13 @@
 
       const congs = filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []);
       container.innerHTML = congs.map(c => {
-        const tesoureiros = (estadoSistema.usuarios || [])
-          .filter(u => u && u.ativo !== false && normalizarPerfilUsuario(u.perfil) === 'TESOUREIRO' && normalizarIdCongregacaoEstrito(u.congregacaoId, '') === c.id)
+        const usuariosAtivos = (estadoSistema.usuarios || []).filter(u => u && u.ativo !== false);
+        const pastoresLocais = usuariosAtivos
+          .filter(u => normalizarPerfilUsuario(u.perfil) === 'PASTOR_LOCAL' && normalizarIdCongregacaoEstrito(u.congregacaoId, '') === c.id)
+          .map(u => u.telefone ? `${u.nome} (${u.telefone})` : u.nome)
+          .join(', ');
+        const tesoureiros = usuariosAtivos
+          .filter(u => normalizarPerfilUsuario(u.perfil) === 'TESOUREIRO' && normalizarIdCongregacaoEstrito(u.congregacaoId, '') === c.id)
           .map(u => u.telefone ? `${u.nome} (${u.telefone})` : u.nome)
           .join(', ');
 
@@ -2445,9 +2652,9 @@
                 <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Ativa</span>
               </div>
               <div class="mt-2 space-y-1 text-xs text-slate-700">
-                <div><strong>Pastor(a) Dirigente:</strong> ${escaparHTML(c.pastor || 'Não informado')}</div>
-                <div><strong>Tesoureiro(a):</strong> ${escaparHTML(tesoureiros || 'Não vinculado')}</div>
-                <div><strong>Telefone:</strong> ${escaparHTML(c.telefone || 'Não informado')}</div>
+                <div><strong>Pastor(a) Dirigente:</strong> ${escaparHTML(pastoresLocais || c.pastor || 'Não informado')}</div>
+                <div><strong>Telefone da Congregação / Pastor:</strong> ${escaparHTML(c.telefone || 'Não informado')}</div>
+                <div><strong>Tesoureiro(a) / Telefone:</strong> ${escaparHTML(tesoureiros || 'Não vinculado')}</div>
                 <div><strong>Cidade / UF:</strong> ${escaparHTML(c.cidade || 'Não informado')}</div>
               </div>
             </div>
@@ -2489,6 +2696,7 @@
         cancelarEdicaoCongregacao();
         mostrarToast('Congregação atualizada com sucesso!');
       } else {
+        if (!Array.isArray(estadoSistema.congregacoes)) estadoSistema.congregacoes = [];
         estadoSistema.congregacoes.push({
           id: `cong-${Date.now()}`,
           nome,
@@ -2504,6 +2712,7 @@
       popularSelectCongregacoes();
       atualizarSelectCongregacaoCadastroUsuario();
       renderizarCongregacoes();
+      renderizarAvisoFechamentosPastorGeral();
       await persistirNoSupabase();
     }
 
@@ -2542,29 +2751,9 @@
       popularSelectCongregacoes();
       atualizarSelectCongregacaoCadastroUsuario();
       renderizarCongregacoes();
+      renderizarAvisoFechamentosPastorGeral();
       await persistirNoSupabase();
       mostrarToast('Congregação removida.');
-    }
-
-    function atualizarSelectCongregacaoCadastroUsuario() {
-      const selPerfil = document.getElementById('novo-usr-perfil');
-      const selCong = document.getElementById('novo-usr-congregacao');
-      if (!selCong) return;
-
-      const perfil = normalizarPerfilUsuario(selPerfil ? selPerfil.value : 'TESOUREIRO');
-      const semVinculo = perfil === 'ADMIN' || perfil === 'PASTOR_GERAL';
-      const congs = filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []);
-
-      if (semVinculo) {
-        selCong.innerHTML = '<option value="">Sem vínculo (Acesso Geral)</option>';
-        selCong.value = '';
-        selCong.disabled = true;
-      } else {
-        selCong.disabled = false;
-        selCong.innerHTML = congs.map(c =>
-          `<option value="${escaparHTML(c.id)}">${escaparHTML(c.nome)}</option>`
-        ).join('');
-      }
     }
 
     function renderizarUsuarios() {
@@ -2643,6 +2832,7 @@
         cancelarEdicaoUsuarioForm();
         mostrarToast('Usuário atualizado com sucesso!');
       } else {
+        if (!Array.isArray(estadoSistema.usuarios)) estadoSistema.usuarios = [];
         estadoSistema.usuarios.push({
           id: `usr-${Date.now()}`,
           nome,
@@ -2659,6 +2849,7 @@
       }
 
       renderizarUsuarios();
+      renderizarCongregacoes();
       await persistirNoSupabase();
     }
 
@@ -2707,400 +2898,9 @@
       if (!alvo || alvo.username === 'admin') return;
       estadoSistema.usuarios = (estadoSistema.usuarios || []).filter(u => u.id !== usrId);
       renderizarUsuarios();
+      renderizarCongregacoes();
       await persistirNoSupabase();
       mostrarToast('Usuário removido.');
-    }
-
-    async function cadastrarMembroForm(event) {
-      event.preventDefault();
-      if (!usuarioPodeAlterarDados()) {
-        mostrarToast('Perfil Pastor Geral possui acesso somente de visualização.', 'erro');
-        return;
-      }
-      const congId = obterCongregacaoIsoladaAtual();
-      const nome = higienizarTextoUTF8(document.getElementById('novo-membro-nome')?.value || '');
-      const telefone = higienizarTextoUTF8(document.getElementById('novo-membro-telefone')?.value || '');
-      if (!nome) return;
-
-      const existente = (estadoSistema.membros || []).find(
-        m => normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') === congId &&
-             gerarChaveCanonica(m.nome) === gerarChaveCanonica(nome)
-      );
-      if (existente) {
-        existente.nome = nome;
-        if (telefone) existente.telefone = telefone;
-      } else {
-        estadoSistema.membros.push({
-          id: `mem-${Date.now()}`,
-          congregacaoId: congId,
-          nome,
-          telefone
-        });
-      }
-
-      event.target.reset();
-      renderizarMembros();
-      await persistirNoSupabase();
-      mostrarToast('Membro salvo com sucesso!');
-    }
-
-    async function salvarValorDizimoMembro(nomeMembro, inputId) {
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const inputEl = document.getElementById(inputId);
-      if (!inputEl) return;
-
-      const novoValor = normalizarValorPositivo(inputEl.value);
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const canonAlvo = gerarChaveCanonica(nomeMembro);
-
-      const correspondentes = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.ano) === ano &&
-             Number(l.mes) === mes &&
-             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
-             gerarChaveCanonica(l.categoria).startsWith('dizimo') &&
-             gerarChaveCanonica(l.membro_nome || l.descricao || '') === canonAlvo
-      );
-
-      if (novoValor <= 0) {
-        estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => !correspondentes.includes(l));
-      } else if (correspondentes.length > 0) {
-        correspondentes[0].valor = novoValor;
-        if (correspondentes.length > 1) {
-          const extras = new Set(correspondentes.slice(1).map(x => x.id));
-          estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => !extras.has(l.id));
-        }
-      } else {
-        estadoSistema.lancamentos.push({
-          id: `lanc-diz-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          congregacaoId: congId,
-          ano,
-          mes,
-          data: `${ano}-${String(mes).padStart(2, '0')}-15`,
-          tipo: 'ENTRADA',
-          categoria: 'Dizimos',
-          descricao: nomeMembro,
-          membro_nome: nomeMembro,
-          valor: novoValor
-        });
-      }
-
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      await persistirNoSupabase();
-      mostrarToast(`Dízimo de ${nomeMembro} atualizado!`);
-    }
-
-    function exportarMembrosCompetenciaCSV() {
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const nomeComp = `${MESES_NOMES[mes] || mes}_${ano}`;
-
-      const lancs = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.ano) === ano &&
-             Number(l.mes) === mes &&
-             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
-             gerarChaveCanonica(l.categoria).startsWith('dizimo')
-      );
-
-      const linhas = ['"Membro / Dizimista";"Competência";"Valor (R$)"'];
-      for (const l of lancs) {
-        const nome = (l.membro_nome || l.descricao || '').replace(/"/g, '""');
-        linhas.push(`"${nome}";"${MESES_NOMES[mes] || mes}/${ano}";"${formatarMoeda(l.valor)}"`);
-      }
-
-      const blob = new Blob(['\uFEFF' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Dizimistas_GVC_${nomeComp}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      mostrarToast('CSV de dizimistas exportado!');
-    }
-
-    function exportarBalanceteCSV() {
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const congObj = (estadoSistema.congregacoes || []).find(c => c.id === congId);
-      const nomeUnidade = congObj ? congObj.nome : 'GVC';
-
-      const lancs = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
-             Number(l.ano) === ano &&
-             Number(l.mes) === mes &&
-             !ehLancamentoSaldoAnterior(l)
-      );
-
-      const linhas = [
-        `"Unidade";"Competência";"Tipo";"Categoria";"Descrição";"Data";"Valor (R$)"`
-      ];
-      const saldoAnt = obterSaldoAnteriorCompetencia(congId, ano, mes);
-      if (saldoAnt > 0) {
-        linhas.push(`"${nomeUnidade}";"${MESES_NOMES[mes] || mes}/${ano}";"SALDO_ANTERIOR";"Saldo Anterior (${obterNomeMesAnterior(mes)})";"";"";"${formatarMoeda(saldoAnt)}"`);
-      }
-      for (const l of lancs) {
-        linhas.push(`"${nomeUnidade}";"${MESES_NOMES[mes] || mes}/${ano}";"${l.tipo}";"${(l.categoria || '').replace(/"/g, '""')}";"${(l.descricao || '').replace(/"/g, '""')}";"${formatarDataBR(l.data)}";"${formatarMoeda(l.valor)}"`);
-      }
-
-      const blob = new Blob(['\uFEFF' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Balancete_${nomeUnidade.replace(/[^a-zA-Z0-9]/g, '_')}_${MESES_NOMES[mes] || mes}_${ano}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      mostrarToast('Balancete CSV exportado!');
-    }
-
-    function aoAlterarCategoriaSelectLancamento() {
-      const sel = document.getElementById('lanc-categoria-select');
-      const inputCat = document.getElementById('lanc-categoria');
-      if (!sel || !inputCat) return;
-      const ehOutros = sel.value === 'OUTROS';
-      inputCat.classList.toggle('hidden', !ehOutros);
-      inputCat.required = ehOutros;
-      if (ehOutros) {
-        inputCat.focus();
-      } else {
-        inputCat.value = '';
-      }
-    }
-
-    function abrirModalLancamento(tipo = 'ENTRADA') {
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const modal = document.getElementById('modal-lancamento');
-      const titulo = document.getElementById('titulo-modal-lancamento');
-      const idEl = document.getElementById('lanc-id');
-      const tipoEl = document.getElementById('lanc-tipo');
-      const dataEl = document.getElementById('lanc-data');
-      const selCat = document.getElementById('lanc-categoria-select');
-      const inputCat = document.getElementById('lanc-categoria');
-      const descEl = document.getElementById('lanc-descricao');
-      const valEl = document.getElementById('lanc-valor');
-
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-
-      if (idEl) idEl.value = '';
-      if (tipoEl) tipoEl.value = normalizarTipoLancamento(tipo);
-      if (dataEl) dataEl.value = `${ano}-${String(mes).padStart(2, '0')}-15`;
-      if (selCat) selCat.value = tipo === 'SAIDA' ? 'Aluguel do Prédio' : 'Dizimos';
-      if (inputCat) {
-        inputCat.value = '';
-        inputCat.classList.add('hidden');
-        inputCat.required = false;
-      }
-      if (descEl) descEl.value = '';
-      if (valEl) valEl.value = '';
-      if (titulo) titulo.textContent = tipo === 'SAIDA' ? 'Nova Saída no Balancete' : 'Nova Entrada no Balancete';
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    function fecharModalLancamento() {
-      const modal = document.getElementById('modal-lancamento');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function fecharModalAvisoDuplicidade() {
-      const modal = document.getElementById('modal-aviso-duplicidade');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function abrirModalAvisoDuplicidade(titulo, mensagem) {
-      const modal = document.getElementById('modal-aviso-duplicidade');
-      const tituloEl = document.getElementById('titulo-modal-duplicidade');
-      const msgEl = document.getElementById('mensagem-modal-duplicidade');
-      if (tituloEl) tituloEl.textContent = titulo || '⚠️ Atenção!';
-      if (msgEl) msgEl.textContent = mensagem || '';
-      if (modal) modal.classList.remove('hidden');
-      mostrarToast('Lançamento duplicado bloqueado.', 'erro');
-    }
-
-    async function salvarLancamentoForm(event) {
-      event.preventDefault();
-      if (verificarBloqueioCompetenciaFechada()) return;
-
-      const idExistente = (document.getElementById('lanc-id')?.value || '').trim();
-      const tipo = normalizarTipoLancamento(document.getElementById('lanc-tipo')?.value || 'ENTRADA');
-      const data = (document.getElementById('lanc-data')?.value || '').trim();
-      const selCat = document.getElementById('lanc-categoria-select');
-      const rawCategoria = (selCat && selCat.value !== 'OUTROS')
-        ? selCat.value
-        : (document.getElementById('lanc-categoria')?.value || '');
-      const categoria = higienizarTextoUTF8(rawCategoria);
-      const descricao = higienizarTextoUTF8(document.getElementById('lanc-descricao')?.value || '');
-      const valor = normalizarValorPositivo(document.getElementById('lanc-valor')?.value || '0');
-
-      if (!categoria || valor <= 0) {
-        mostrarToast('Informe uma categoria válida e um valor maior que zero.', 'erro');
-        return;
-      }
-
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const catCanon = gerarChaveCanonica(categoria);
-      const descCanon = gerarChaveCanonica(descricao);
-
-      // Bloquear dízimo duplicado para o mesmo membro/dizimista na mesma competência
-      if (tipo === 'ENTRADA' && catCanon.startsWith('dizimo') && descCanon && ehNomeMembroIndividual(descricao)) {
-        const duplicado = (estadoSistema.lancamentos || []).find(l => {
-          if (idExistente && String(l.id) === idExistente) return false;
-          if (normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') !== congId) return false;
-          if (Number(l.ano) !== ano || Number(l.mes) !== mes) return false;
-          if (normalizarTipoLancamento(l.tipo) !== 'ENTRADA') return false;
-          if (!gerarChaveCanonica(l.categoria).startsWith('dizimo')) return false;
-          const nomeExistenteCanon = gerarChaveCanonica(l.membro_nome || l.descricao || '');
-          return nomeExistenteCanon === descCanon;
-        });
-
-        if (duplicado) {
-          const nomeComp = `${MESES_NOMES[mes] || mes}/${ano}`;
-          const dataExistente = formatarDataBR(duplicado.data);
-          abrirModalAvisoDuplicidade(
-            '⚠️ Dízimo já lançado na competência!',
-            `O dízimo de "${descricao}" já foi registrado na competência ${nomeComp}${dataExistente ? ` (em ${dataExistente})` : ''} no valor de R$ ${formatarMoeda(duplicado.valor)}.\n\nNão é permitido lançar o mesmo dizimista duas vezes na mesma competência. Caso precise ajustar o valor, edite o lançamento existente na aba "Membros & Dizimistas".`
-          );
-          return;
-        }
-      }
-
-      if (idExistente) {
-        const alvo = (estadoSistema.lancamentos || []).find(l => String(l.id) === idExistente);
-        if (alvo) {
-          alvo.tipo = tipo;
-          alvo.data = data;
-          alvo.categoria = categoria;
-          alvo.descricao = descricao || categoria;
-          alvo.membro_nome = descricao || categoria;
-          alvo.valor = valor;
-        }
-        mostrarToast('Lançamento atualizado com sucesso!');
-      } else {
-        estadoSistema.lancamentos.push({
-          id: `lanc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          congregacaoId: congId,
-          ano,
-          mes,
-          data: data || `${ano}-${String(mes).padStart(2, '0')}-15`,
-          tipo,
-          categoria,
-          descricao: descricao || categoria,
-          membro_nome: descricao || categoria,
-          valor
-        });
-        mostrarToast('Lançamento registrado com sucesso!');
-      }
-
-      fecharModalLancamento();
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      await persistirNoSupabase();
-    }
-
-    function editarLancamento(lancId) {
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const item = (estadoSistema.lancamentos || []).find(l => String(l.id) === String(lancId));
-      if (!item) return;
-
-      const modal = document.getElementById('modal-lancamento');
-      const titulo = document.getElementById('titulo-modal-lancamento');
-      const idEl = document.getElementById('lanc-id');
-      const tipoEl = document.getElementById('lanc-tipo');
-      const dataEl = document.getElementById('lanc-data');
-      const selCat = document.getElementById('lanc-categoria-select');
-      const inputCat = document.getElementById('lanc-categoria');
-      const descEl = document.getElementById('lanc-descricao');
-      const valEl = document.getElementById('lanc-valor');
-
-      if (idEl) idEl.value = item.id;
-      if (tipoEl) tipoEl.value = normalizarTipoLancamento(item.tipo);
-      if (dataEl) dataEl.value = item.data || `${item.ano}-${String(item.mes).padStart(2, '0')}-15`;
-
-      const opcoes = selCat ? Array.from(selCat.options).map(o => o.value) : [];
-      if (selCat && opcoes.includes(item.categoria)) {
-        selCat.value = item.categoria;
-        if (inputCat) {
-          inputCat.value = '';
-          inputCat.classList.add('hidden');
-          inputCat.required = false;
-        }
-      } else if (selCat) {
-        selCat.value = 'OUTROS';
-        if (inputCat) {
-          inputCat.value = item.categoria || '';
-          inputCat.classList.remove('hidden');
-          inputCat.required = true;
-        }
-      }
-
-      if (descEl) descEl.value = item.descricao || item.membro_nome || '';
-      if (valEl) valEl.value = formatarMoeda(item.valor);
-      if (titulo) titulo.textContent = 'Editar Lançamento';
-      if (modal) modal.classList.remove('hidden');
-    }
-
-    async function excluirLancamento(lancId) {
-      if (verificarBloqueioCompetenciaFechada()) return;
-      estadoSistema.lancamentos = (estadoSistema.lancamentos || []).filter(l => String(l.id) !== String(lancId));
-      renderizarBalanceteOficial();
-      renderizarMembros();
-      await persistirNoSupabase();
-      mostrarToast('Lançamento excluído.');
-    }
-
-    function fecharModalSaldoAnterior() {
-      const modal = document.getElementById('modal-saldo-anterior');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    async function salvarSaldoAnteriorForm(event) {
-      event.preventDefault();
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const chave = obterChaveCompetencia(congId, ano, mes);
-      const valor = Number(parseMoeda(document.getElementById('input-saldo-anterior')?.value || '0').toFixed(2));
-
-      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
-      estadoSistema.saldosAnterioresPorCompetencia[chave] = valor;
-
-      fecharModalSaldoAnterior();
-      renderizarBalanceteOficial();
-      await persistirNoSupabase();
-      mostrarToast(`Saldo anterior (${valor < 0 ? '-' : ''}R$ ${formatarMoeda(Math.abs(valor))}) atualizado!`);
-    }
-
-    async function persistirNoSupabase() {
-      salvarEstadoLocal();
-      try {
-        const { url, key } = obterConfigSupabase();
-        const headers = criarHeadersSupabase(key, {
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates'
-        });
-
-        await fetch(`${url}/rest/v1/gvc_estado_sistema`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            id: 'principal',
-            dados_json: estadoSistema,
-            atualizado_em: new Date().toISOString()
-          })
-        });
-      } catch (e) {}
     }
 
     async function carregarTodosDadosSupabase(silencioso = false) {
@@ -3159,6 +2959,14 @@
 
     function imprimirBalanceteOficial() {
       try {
+        const congId = obterCongregacaoIsoladaAtual();
+        const ano = Number(estadoSistema.anoSelecionado || 2026);
+        const mes = Number(estadoSistema.mesSelecionado || 11);
+        if (ehPerfilPastorGeral() && !competenciaEstaFechada(congId, ano, mes)) {
+          mostrarToast('O Pastor Geral só pode imprimir o relatório após o tesoureiro fechar o balancete desta competência.', 'erro');
+          return;
+        }
+
         alternarAba('balancete');
         renderizarBalanceteOficial();
 
@@ -3318,6 +3126,174 @@
         }
         await carregarTodosDadosSupabase(true);
       } catch (e) {}
+    }
+
+    async function realizarLogin(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      const userInput = (document.getElementById('login-usuario')?.value || '').trim().toLowerCase();
+      const passInput = String(document.getElementById('login-senha')?.value || '').trim();
+      const erroEl = document.getElementById('login-erro');
+      if (erroEl) erroEl.classList.add('hidden');
+
+      garantirUsuariosPadrao();
+
+      const buscarUsuario = () => (estadoSistema.usuarios || []).find(u => {
+        if (!u || u.ativo === false) return false;
+        const loginBanco = String(u.username || u.usuario || u.login || '').trim().toLowerCase();
+        const senhaBanco = String(u.senhaHash ?? u.senha ?? u.password ?? '').trim();
+        return loginBanco === userInput && senhaBanco === passInput;
+      });
+
+      let encontrado = buscarUsuario();
+
+      if (!encontrado) {
+        await carregarTodosDadosSupabase(true);
+        garantirUsuariosPadrao();
+        encontrado = buscarUsuario();
+      }
+
+      if (!encontrado) {
+        if (erroEl) {
+          erroEl.textContent = 'Usuário ou senha inválidos. Verifique suas credenciais e tente novamente.';
+          erroEl.classList.remove('hidden');
+        }
+        mostrarToast('Usuário ou senha inválidos.', 'erro');
+        return;
+      }
+
+      const perfilNorm = normalizarPerfilUsuario(encontrado.perfil);
+      usuarioLogado = {
+        id: encontrado.id,
+        nome: encontrado.nome || encontrado.username,
+        username: String(encontrado.username || encontrado.usuario || encontrado.login || '').trim(),
+        telefone: encontrado.telefone || '',
+        perfil: perfilNorm,
+        congregacaoId: (perfilNorm === 'ADMIN' || perfilNorm === 'PASTOR_GERAL')
+          ? ''
+          : normalizarIdCongregacaoEstrito(encontrado.congregacaoId, 'cong-1')
+      };
+
+      window.__gvcStorageSet('session', STORAGE_KEY_SESSAO, JSON.stringify(usuarioLogado));
+      iniciarSessaoAplicacao();
+      mostrarToast(`Bem-vindo(a), ${usuarioLogado.nome}!`);
+    }
+
+    function sairDoSistema() {
+      usuarioLogado = null;
+      window.__gvcStorageRemove('session', STORAGE_KEY_SESSAO);
+      const appEl = document.getElementById('app-principal');
+      const loginEl = document.getElementById('tela-login');
+      if (appEl) appEl.classList.add('hidden');
+      if (loginEl) loginEl.classList.remove('hidden');
+      const senhaEl = document.getElementById('login-senha');
+      if (senhaEl) senhaEl.value = '';
+    }
+
+    function iniciarSessaoAplicacao() {
+      if (!usuarioLogado) return;
+      const loginEl = document.getElementById('tela-login');
+      const appEl = document.getElementById('app-principal');
+      if (loginEl) loginEl.classList.add('hidden');
+      if (appEl) appEl.classList.remove('hidden');
+
+      const perfil = normalizarPerfilUsuario(usuarioLogado.perfil);
+      const infoEl = document.getElementById('info-usuario-logado');
+      if (infoEl) {
+        infoEl.textContent = `${usuarioLogado.nome} • ${LABELS_PERFIS[perfil] || perfil}`;
+      }
+
+      if (ehPerfilOperacionalLocal() && usuarioLogado.congregacaoId) {
+        estadoSistema.congregacaoAtivaId = normalizarIdCongregacaoEstrito(usuarioLogado.congregacaoId, 'cong-1');
+      }
+
+      const tabCong = document.getElementById('tab-congregacoes');
+      const tabUsr = document.getElementById('tab-usuarios');
+      const btnSupervisaoPg = document.getElementById('btn-consolidado-supervisao-pg');
+      const btnConsolidadoTes = document.getElementById('btn-consolidado-tesoureiro');
+
+      const ehTesoureiroOuLocal = perfil === 'TESOUREIRO' || perfil === 'PASTOR_LOCAL';
+      const mostrarCongregacoes = !ehTesoureiroOuLocal && (perfil === 'ADMIN' || perfil === 'PASTOR_GERAL');
+      const mostrarUsuarios = !ehTesoureiroOuLocal && perfil === 'ADMIN';
+      if (tabCong) {
+        tabCong.hidden = !mostrarCongregacoes;
+        tabCong.classList.toggle('hidden', !mostrarCongregacoes);
+      }
+      if (tabUsr) {
+        tabUsr.hidden = !mostrarUsuarios;
+        tabUsr.classList.toggle('hidden', !mostrarUsuarios);
+      }
+      if (btnSupervisaoPg) btnSupervisaoPg.classList.toggle('hidden', !(ehPerfilPastorGeral() || ehPerfilAdmin()));
+      if (btnConsolidadoTes) btnConsolidadoTes.classList.remove('hidden');
+
+      popularSelectCongregacoes();
+      atualizarSelectCongregacaoCadastroUsuario();
+
+      const selMes = document.getElementById('select-mes');
+      const selAno = document.getElementById('select-ano');
+      const memMes = document.getElementById('membros-filtro-mes');
+      const memAno = document.getElementById('membros-filtro-ano');
+      if (selMes) selMes.value = String(estadoSistema.mesSelecionado || 11);
+      if (selAno) selAno.value = String(estadoSistema.anoSelecionado || 2026);
+      if (memMes) memMes.value = String(estadoSistema.mesSelecionado || 11);
+      if (memAno) memAno.value = String(estadoSistema.anoSelecionado || 2026);
+
+      alternarAba('balancete');
+    }
+
+    function alternarAba(aba) {
+      if (aba === 'usuarios' && !ehPerfilAdmin()) {
+        aba = 'balancete';
+      }
+      if (aba === 'congregacoes' && !(ehPerfilAdmin() || ehPerfilPastorGeral())) {
+        aba = 'balancete';
+      }
+
+      const abas = ['balancete', 'membros', 'congregacoes', 'usuarios'];
+      for (const nome of abas) {
+        const sec = document.getElementById(`sec-${nome}`);
+        const btn = document.getElementById(`tab-${nome}`);
+        const ativa = nome === aba;
+        if (sec) sec.classList.toggle('hidden', !ativa);
+        if (btn) {
+          btn.classList.toggle('bg-emerald-600', ativa);
+          btn.classList.toggle('text-white', ativa);
+          btn.classList.toggle('text-slate-300', !ativa);
+          btn.classList.toggle('hover:bg-slate-800', !ativa);
+        }
+      }
+
+      const btnCons = document.getElementById('btn-consolidado-tesoureiro');
+      if (btnCons && aba !== 'balancete') {
+        btnCons.classList.remove('bg-emerald-600', 'text-white');
+      }
+
+      if (aba === 'balancete') {
+        const painelCons = document.getElementById('painel-consolidado-tesoureiro');
+        const folhaBal = document.querySelector('.folha-balancete');
+        if (painelCons) painelCons.classList.add('hidden');
+        if (folhaBal) folhaBal.classList.remove('hidden');
+        if (btnCons) btnCons.classList.remove('bg-emerald-600', 'text-white');
+        renderizarBalanceteOficial();
+      }
+      if (aba === 'membros') renderizarMembros();
+      if (aba === 'congregacoes') renderizarCongregacoes();
+      if (aba === 'usuarios') renderizarUsuarios();
+    }
+
+    function popularSelectCongregacoes() {
+      const congs = filtrarCongregacoesPermitidas(estadoSistema.congregacoes || []);
+      const atual = obterCongregacaoIsoladaAtual();
+      const bloqueadoLocal = ehPerfilOperacionalLocal();
+
+      for (const idSel of ['select-congregacao', 'membros-filtro-congregacao']) {
+        const sel = document.getElementById(idSel);
+        if (!sel) continue;
+        sel.innerHTML = congs.map(c =>
+          `<option value="${escaparHTML(c.id)}" ${c.id === atual ? 'selected' : ''}>${escaparHTML(c.nome)}</option>`
+        ).join('');
+        sel.value = atual;
+        sel.disabled = bloqueadoLocal;
+      }
     }
 
     if (document.readyState === 'loading') {
