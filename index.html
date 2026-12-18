@@ -162,6 +162,271 @@
       letter-spacing: 0.03em;
     }
 
+    /* =====================================================================
+       ACABAMENTO VISUAL CORPORATIVO DOS BOTÕES (SOMENTE CSS)
+       Fundo branco, borda cinza-claro e borda superior colorida (3px)
+       ===================================================================== */
+    #sec-balancete .no-print button:not(.hover\:text-slate-900),
+    #sec-membros button,
+    #sec-congregacoes button,
+    #sec-usuarios button,
+    #form-login button[type="submit"],
+    #modal-lancamento button[type="submit"],
+    #modal-lancamento button[type="button"]:not(.text-lg),
+    #modal-saldo-anterior button[type="submit"],
+    #modal-saldo-anterior button[type="button"]:not(.text-lg),
+    #modal-config-banco button[type="submit"],
+    #modal-config-banco button[type="button"]:not(.text-lg),
+    #modal-esqueci-senha-login button[type="button"]:not(.text-lg),
+    #modal-aviso-duplicidade button[type="button"]:not(.text-lg),
+    header nav button {
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid #2563eb;
+      border-radius: 0.5rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      padding: 0.5rem 0.9rem;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    /* Hover suave mantendo o estilo limpo e corporativo */
+    #sec-balancete .no-print button:not(.hover\:text-slate-900):hover:not(:disabled),
+    #sec-membros button:hover:not(:disabled),
+    #sec-congregacoes button:hover:not(:disabled),
+    #sec-usuarios button:hover:not(:disabled),
+    #form-login button[type="submit"]:hover:not(:disabled),
+    #modal-lancamento button[type="submit"]:hover:not(:disabled),
+    #modal-lancamento button[type="button"]:not(.text-lg):hover:not(:disabled),
+    #modal-saldo-anterior button[type="submit"]:hover:not(:disabled),
+    #modal-saldo-anterior button[type="button"]:not(.text-lg):hover:not(:disabled),
+    #modal-config-banco button[type="submit"]:hover:not(:disabled),
+    #modal-config-banco button[type="button"]:not(.text-lg):hover:not(:disabled),
+    #modal-esqueci-senha-login button[type="button"]:not(.text-lg):hover:not(:disabled),
+    #modal-aviso-duplicidade button[type="button"]:not(.text-lg):hover:not(:disabled),
+    header nav button:hover:not(:disabled) {
+      background-color: #f8fafc;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Preserva estado desabilitado */
+    #sec-balancete .no-print button:disabled,
+    #sec-membros button:disabled,
+    #sec-congregacoes button:disabled,
+    #sec-usuarios button:disabled,
+    header nav button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Cores da borda superior conforme a identificação visual existente */
+    /* Verde (Entradas, Salvar, Criar, Adicionar, Entrar, Aba ativa) */
+    #btn-nova-entrada,
+    #form-login button[type="submit"],
+    #form-cadastro-membro button[type="submit"],
+    #btn-submit-congregacao,
+    #btn-submit-usuario,
+    #modal-lancamento button[type="submit"],
+    #modal-config-banco button[type="submit"],
+    #sec-membros tbody button,
+    header nav button.bg-emerald-600,
+    #btn-fechar-reabrir-competencia.bg-emerald-700 {
+      border-top-color: #16a34a;
+    }
+
+    /* Vermelho (Saídas, Excluir, Sair) */
+    #btn-nova-saida,
+    #sec-congregacoes button.bg-rose-600,
+    #sec-usuarios button.bg-rose-600,
+    header nav button[onclick*="sairDoSistema"] {
+      border-top-color: #dc2626;
+    }
+
+    /* Laranja / Âmbar (Consolidado Geral, Fechar Relatório) */
+    #btn-consolidado-tesoureiro,
+    #btn-fechar-reabrir-competencia.bg-amber-700 {
+      border-top-color: #d97706;
+    }
+
+    /* Azul / Índigo (Consolidado Supervisão, Imprimir/PDF, Editar, Sincronizar, Ações neutras) */
+    #btn-consolidado-supervisao-pg,
+    #btn-calcular-supervisao,
+    #btn-imprimir-pdf,
+    #btn-saldo-anterior,
+    #btn-exportar-csv,
+    #sec-congregacoes button.bg-indigo-600,
+    #sec-usuarios button.bg-indigo-600,
+    #sec-congregacoes button.bg-slate-900,
+    header nav button[onclick*="sincronizarTudoAdmin"] {
+      border-top-color: #2563eb;
+    }
+
+    /* Abas inativas na barra superior: borda superior discreta */
+    header nav button:not(.bg-emerald-600):not([onclick*="sairDoSistema"]):not([onclick*="sincronizarTudoAdmin"]) {
+      border-top-color: #94a3b8;
+    }
+
+    /* Menu lateral esquerdo com botões maiores, letras pretas e borda azul ao clicar/ativo */
+    @media (min-width: 1024px) {
+      #app-principal {
+        flex-direction: row !important;
+      }
+      #app-principal > header {
+        width: 260px;
+        min-width: 260px;
+        min-height: 100vh;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+        overflow-y: auto;
+        border-bottom: none;
+        border-right: 1px solid #1e293b;
+        display: flex;
+        flex-direction: column;
+      }
+      #app-principal > header > div {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.5rem;
+        padding: 1.5rem 1rem;
+        height: 100%;
+      }
+      #app-principal > header nav {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 0.35rem;
+        flex: 1;
+      }
+      /* Separa Sincronizar e Sair no rodapé do menu lateral */
+      #app-principal > header nav button[onclick*="sincronizarTudoAdmin"] {
+        margin-top: auto !important;
+      }
+    }
+
+    #app-principal > header nav button,
+    #app-principal > header nav button.bg-emerald-600,
+    #app-principal > header nav button.bg-amber-600,
+    #app-principal > header nav button.bg-sky-600\/20,
+    #app-principal > header nav button.bg-rose-600\/20,
+    #app-principal > header nav button.text-slate-300 {
+      color: #cbd5e1 !important;
+      background-color: transparent !important;
+      font-size: 0.875rem !important;
+      font-weight: 600 !important;
+      padding: 0.7rem 0.9rem !important;
+      border: 1px solid transparent !important;
+      border-left: 3px solid transparent !important;
+      border-top: 1px solid transparent !important;
+      border-radius: 0.5rem !important;
+      text-align: left !important;
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      box-shadow: none !important;
+      opacity: 1 !important;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    #app-principal > header nav button.hidden,
+    #app-principal > header nav button[hidden] {
+      display: none !important;
+    }
+
+    #app-principal > header nav button:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.06) !important;
+      color: #f8fafc !important;
+      border-color: transparent !important;
+      border-left-color: #64748b !important;
+    }
+
+    #app-principal > header nav button:active,
+    #app-principal > header nav button:focus,
+    #app-principal > header nav button.bg-emerald-600 {
+      color: #ffffff !important;
+      background-color: rgba(37, 99, 235, 0.18) !important;
+      border: 1px solid rgba(59, 130, 246, 0.3) !important;
+      border-left: 4px solid #3b82f6 !important;
+      border-top: 1px solid rgba(59, 130, 246, 0.3) !important;
+      font-weight: 700 !important;
+      box-shadow: none !important;
+    }
+
+    /* Botões de rodapé no menu lateral (Sincronizar / Sair) */
+    #app-principal > header nav button[onclick*="sairDoSistema"] {
+      color: #fca5a5 !important;
+    }
+    #app-principal > header nav button[onclick*="sairDoSistema"]:hover:not(:disabled) {
+      background-color: rgba(225, 29, 72, 0.15) !important;
+      color: #fecdd3 !important;
+      border-left-color: #f43f5e !important;
+    }
+    #app-principal > header nav button[onclick*="sincronizarTudoAdmin"] {
+      color: #7dd3fc !important;
+    }
+    #app-principal > header nav button[onclick*="sincronizarTudoAdmin"]:hover:not(:disabled) {
+      background-color: rgba(14, 165, 233, 0.15) !important;
+      color: #bae6fd !important;
+      border-left-color: #38bdf8 !important;
+    }
+
+    /* Cartões de indicadores (KPIs) no Consolidado Geral com borda superior colorida */
+    #cards-resumo-consolidado-tesoureiro > div {
+      background-color: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-top: 4px solid #2563eb !important;
+      border-radius: 0.75rem !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+      padding: 1rem !important;
+    }
+    #cards-resumo-consolidado-tesoureiro > div:nth-child(1) {
+      border-top-color: #16a34a !important;
+    }
+    #cards-resumo-consolidado-tesoureiro > div:nth-child(2) {
+      border-top-color: #dc2626 !important;
+    }
+    #cards-resumo-consolidado-tesoureiro > div:nth-child(3) {
+      border-top-color: #2563eb !important;
+    }
+
+    /* Alinhamento uniforme da Folha do Balancete com os painéis superiores */
+    .folha-balancete {
+      max-width: 100% !important;
+    }
+
+    /* Botões discretos e menores dentro da tabela do balancete (Editar, Excluir, Editar Saldo) */
+    .tabela-balancete button {
+      background-color: transparent !important;
+      border: none !important;
+      border-top: none !important;
+      box-shadow: none !important;
+      padding: 1px 4px !important;
+      border-radius: 4px !important;
+      font-size: 10px !important;
+      font-weight: 700 !important;
+      line-height: 1.2 !important;
+      color: #64748b !important;
+      opacity: 0.75;
+    }
+
+    .tabela-balancete button:hover:not(:disabled) {
+      opacity: 1;
+      text-decoration: underline !important;
+      background-color: #f1f5f9 !important;
+      box-shadow: none !important;
+    }
+
+    .tabela-balancete button[onclick*="editarLancamento"],
+    .tabela-balancete button[onclick*="abrirModalSaldoAnterior"] {
+      color: #4f46e5 !important;
+    }
+
+    .tabela-balancete button[onclick*="excluirLancamento"] {
+      color: #e11d48 !important;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
@@ -275,6 +540,9 @@
           <button type="button" id="tab-membros" onclick="alternarAba('membros')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800">
             Membros &amp; Dizimistas
           </button>
+          <button type="button" id="btn-consolidado-tesoureiro" onclick="alternarPainelConsolidadoTesoureiro()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">
+            Consolidado Geral
+          </button>
           <button type="button" id="tab-congregacoes" hidden onclick="alternarAba('congregacoes')" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800">
             Congregações
           </button>
@@ -333,9 +601,6 @@
             <button type="button" id="btn-consolidado-supervisao-pg" onclick="alternarPainelSupervisaoPastorGeral()" class="hidden px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold">
               Consolidado Supervisão GVC
             </button>
-            <button type="button" id="btn-consolidado-tesoureiro" onclick="alternarPainelConsolidadoTesoureiro()" class="hidden px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">
-              Consolidado Geral
-            </button>
             <button type="button" id="btn-calcular-supervisao" onclick="calcularELancarDizimoSupervisao()" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold">
               Calcular 10% Supervisão GVC
             </button>
@@ -347,9 +612,6 @@
             </button>
             <button type="button" id="btn-nova-saida" onclick="abrirModalLancamento('SAIDA')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
               + Nova Saída
-            </button>
-            <button type="button" id="btn-fechar-reabrir-competencia" onclick="alternarFechamentoCompetencia()" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold">
-              Fechar Relatório
             </button>
             <button type="button" id="btn-exportar-csv" onclick="exportarBalanceteCSV()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold">
               Excel / CSV
@@ -438,6 +700,12 @@
               <span id="selo-relatorio-fechado-folha" class="hidden no-print inline-block mt-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-extrabold text-amber-900 uppercase">Relatório Fechado</span>
               <p id="responsavel-fechamento-folha" class="hidden text-[11px] font-bold text-slate-700 mt-1"></p>
             </div>
+          </div>
+
+          <div class="no-print flex justify-end mb-2">
+            <button type="button" id="btn-fechar-reabrir-competencia" onclick="alternarFechamentoCompetencia()" class="px-3.5 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 text-white text-xs font-extrabold">
+              Fechar Relatório
+            </button>
           </div>
 
           <div class="overflow-x-auto">
@@ -1236,13 +1504,20 @@
         const ativa = nome === aba;
         if (sec) sec.classList.toggle('hidden', !ativa);
         if (btn) {
-          btn.className = ativa
-            ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white'
-            : 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800';
+          btn.classList.toggle('bg-emerald-600', ativa);
+          btn.classList.toggle('text-white', ativa);
+          btn.classList.toggle('text-slate-300', !ativa);
+          btn.classList.toggle('hover:bg-slate-800', !ativa);
         }
       }
 
-      if (aba === 'balancete') renderizarBalanceteOficial();
+      if (aba === 'balancete') {
+        const painelCons = document.getElementById('painel-consolidado-tesoureiro');
+        const folhaBal = document.querySelector('.folha-balancete');
+        if (painelCons) painelCons.classList.add('hidden');
+        if (folhaBal) folhaBal.classList.remove('hidden');
+        renderizarBalanceteOficial();
+      }
       if (aba === 'membros') renderizarMembros();
       if (aba === 'congregacoes') renderizarCongregacoes();
       if (aba === 'usuarios') renderizarUsuarios();
@@ -2054,10 +2329,27 @@
 
     function alternarPainelConsolidadoTesoureiro() {
       const painel = document.getElementById('painel-consolidado-tesoureiro');
+      const folhaBal = document.querySelector('.folha-balancete');
       if (!painel) return;
-      painel.classList.toggle('hidden');
-      if (!painel.classList.contains('hidden')) {
+
+      const secBalancete = document.getElementById('sec-balancete');
+      const estavaEmOutraAba = secBalancete && secBalancete.classList.contains('hidden');
+
+      if (estavaEmOutraAba) {
+        alternarAba('balancete');
+        painel.classList.remove('hidden');
+      } else {
+        painel.classList.toggle('hidden');
+      }
+
+      const consolidadoAberto = !painel.classList.contains('hidden');
+      if (folhaBal) {
+        folhaBal.classList.toggle('hidden', consolidadoAberto);
+      }
+
+      if (consolidadoAberto) {
         renderizarConsolidadoTesoureiro();
+        painel.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
 
