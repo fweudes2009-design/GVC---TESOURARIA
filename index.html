@@ -1285,6 +1285,92 @@
       return gerarChaveCanonica(l.categoria || '').includes('saldo anterior');
     }
 
+    function calcularSaldoFinalCompetencia(congId, ano, mes) {
+      const alvoCong = normalizarIdCongregacaoEstrito(congId, 'cong-1');
+      const saldoAnt = (estadoSistema.saldosAnterioresPorCompetencia &&
+        Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, obterChaveCompetencia(alvoCong, ano, mes)))
+        ? Number(estadoSistema.saldosAnterioresPorCompetencia[obterChaveCompetencia(alvoCong, ano, mes)]) || 0
+        : 0;
+
+      const lancs = (estadoSistema.lancamentos || []).filter(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === alvoCong &&
+             Number(l.ano) === Number(ano) &&
+             Number(l.mes) === Number(mes) &&
+             !ehLancamentoSaldoAnterior(l)
+      );
+
+      let entradas = saldoAnt > 0 ? saldoAnt : 0;
+      let saidas = saldoAnt < 0 ? Math.abs(saldoAnt) : 0;
+
+      for (const l of lancs) {
+        const val = normalizarValorPositivo(l.valor);
+        if (normalizarTipoLancamento(l.tipo) === 'ENTRADA') {
+          entradas = Number((entradas + val).toFixed(2));
+        } else {
+          saidas = Number((saidas + val).toFixed(2));
+        }
+      }
+
+      return Number((entradas - saidas).toFixed(2));
+    }
+
+    function abrirModalSaldoAnterior() {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const atual = obterSaldoAnteriorCompetencia(congId, ano, mes);
+      const input = document.getElementById('input-saldo-anterior');
+      const modal = document.getElementById('modal-saldo-anterior');
+      if (input) input.value = atual !== 0 ? formatarMoeda(atual) : '0,00';
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function fecharModalSaldoAnterior() {
+      const modal = document.getElementById('modal-saldo-anterior');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function salvarSaldoAnteriorForm(event) {
+      event.preventDefault();
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const chave = obterChaveCompetencia(congId, ano, mes);
+      const rawVal = document.getElementById('input-saldo-anterior')?.value || '0';
+      const negativo = String(rawVal).trim().startsWith('-');
+      const absVal = normalizarValorPositivo(rawVal);
+      const valorFinal = negativo ? -absVal : absVal;
+
+      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
+      estadoSistema.saldosAnterioresPorCompetencia[chave] = valorFinal;
+
+      fecharModalSaldoAnterior();
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast('Saldo anterior atualizado com sucesso!');
+    }
+
+    async function calcularELancarSaldoAnteriorAutomatico() {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const mesAnt = mes === 1 ? 12 : mes - 1;
+      const anoAnt = mes === 1 ? ano - 1 : ano;
+
+      const saldoCalculado = calcularSaldoFinalCompetencia(congId, anoAnt, mesAnt);
+      const chave = obterChaveCompetencia(congId, ano, mes);
+
+      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
+      estadoSistema.saldosAnterioresPorCompetencia[chave] = saldoCalculado;
+
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast(`Saldo anterior calculado de ${MESES_NOMES[mesAnt]}/${anoAnt}: R$ ${formatarMoeda(saldoCalculado)}`);
+    }
+
     function obterSaldoAnteriorCompetencia(congId, ano, mes) {
       const chave = obterChaveCompetencia(congId, ano, mes);
       // 1) Se houver saldo anterior calculado/definido para a competência, usa ele
@@ -1306,102 +1392,6 @@
       const mesAnterior = Number(mes) === 1 ? 12 : Number(mes) - 1;
       const anoAnterior = Number(mes) === 1 ? Number(ano) - 1 : Number(ano);
       return calcularSaldoFinalCompetencia(congId, anoAnterior, mesAnterior);
-    }
-
-    function calcularSaldoFinalCompetencia(congId, ano, mes, profundidade = 0) {
-      if (profundidade > 24) return 0;
-      const congNormalizada = normalizarIdCongregacaoEstrito(congId, 'cong-1');
-      const anoNum = Number(ano) || 2026;
-      const mesNum = Number(mes) || 11;
-      const chave = obterChaveCompetencia(congNormalizada, anoNum, mesNum);
-      let saldoAnt = 0;
-
-      if (estadoSistema.saldosAnterioresPorCompetencia && Object.prototype.hasOwnProperty.call(estadoSistema.saldosAnterioresPorCompetencia, chave)) {
-        saldoAnt = Number(estadoSistema.saldosAnterioresPorCompetencia[chave]) || 0;
-      } else {
-        const lancSaldo = (estadoSistema.lancamentos || []).find(
-          l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congNormalizada &&
-               Number(l.ano) === anoNum &&
-               Number(l.mes) === mesNum &&
-               ehLancamentoSaldoAnterior(l)
-        );
-        if (lancSaldo) {
-          const v = normalizarValorPositivo(lancSaldo.valor);
-          saldoAnt = normalizarTipoLancamento(lancSaldo.tipo) === 'SAIDA' ? -v : v;
-        }
-      }
-
-      const lancsMes = (estadoSistema.lancamentos || []).filter(
-        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congNormalizada &&
-             Number(l.ano) === anoNum &&
-             Number(l.mes) === mesNum &&
-             !ehLancamentoSaldoAnterior(l)
-      );
-
-      let entradas = saldoAnt > 0 ? saldoAnt : 0;
-      let saidas = saldoAnt < 0 ? Math.abs(saldoAnt) : 0;
-
-      for (const l of lancsMes) {
-        const v = normalizarValorPositivo(l.valor);
-        if (normalizarTipoLancamento(l.tipo) === 'ENTRADA') {
-          entradas = Number((entradas + v).toFixed(2));
-        } else {
-          saidas = Number((saidas + v).toFixed(2));
-        }
-      }
-
-      return Number((entradas - saidas).toFixed(2));
-    }
-
-    async function calcularELancarSaldoAnteriorAutomatico() {
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-
-      const mesAnterior = mes === 1 ? 12 : mes - 1;
-      const anoAnterior = mes === 1 ? ano - 1 : ano;
-
-      const saldoCalculado = calcularSaldoFinalCompetencia(congId, anoAnterior, mesAnterior);
-      const chaveAtual = obterChaveCompetencia(congId, ano, mes);
-
-      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
-      estadoSistema.saldosAnterioresPorCompetencia[chaveAtual] = saldoCalculado;
-
-      renderizarBalanceteOficial();
-      await persistirNoSupabase();
-
-      const nomeAnterior = `${MESES_NOMES[mesAnterior] || mesAnterior}/${anoAnterior}`;
-      const sinal = saldoCalculado < 0 ? '-' : '';
-      mostrarToast(`Saldo anterior de ${nomeAnterior} calculado automaticamente: ${sinal}R$ ${formatarMoeda(Math.abs(saldoCalculado))}!`);
-    }
-
-    function abrirModalSaldoAnterior() {
-      calcularELancarSaldoAnteriorAutomatico();
-    }
-
-    function fecharModalSaldoAnterior() {
-      const modal = document.getElementById('modal-saldo-anterior');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    async function salvarSaldoAnteriorForm(event) {
-      event.preventDefault();
-      if (verificarBloqueioCompetenciaFechada()) return;
-      const congId = obterCongregacaoIsoladaAtual();
-      const ano = Number(estadoSistema.anoSelecionado || 2026);
-      const mes = Number(estadoSistema.mesSelecionado || 11);
-      const chave = obterChaveCompetencia(congId, ano, mes);
-      const valor = Number(parseMoeda(document.getElementById('input-saldo-anterior')?.value || '0').toFixed(2));
-
-      if (!estadoSistema.saldosAnterioresPorCompetencia) estadoSistema.saldosAnterioresPorCompetencia = {};
-      estadoSistema.saldosAnterioresPorCompetencia[chave] = valor;
-
-      fecharModalSaldoAnterior();
-      invalidarSaldoAnteriorMesSeguinte(congId, ano, mes);
-      renderizarBalanceteOficial();
-      await persistirNoSupabase();
-      mostrarToast(`Saldo anterior (${valor < 0 ? '-' : ''}R$ ${formatarMoeda(Math.abs(valor))}) atualizado!`);
     }
 
     function invalidarSaldoAnteriorMesSeguinte(congId, ano, mes) {
@@ -1770,6 +1760,207 @@
           </tr>
         `;
       }
+    }
+
+    async function cadastrarMembroForm(event) {
+      event.preventDefault();
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const congId = obterCongregacaoIsoladaAtual();
+      const nome = higienizarTextoUTF8(document.getElementById('novo-membro-nome')?.value || '');
+      const telefone = higienizarTextoUTF8(document.getElementById('novo-membro-telefone')?.value || '');
+      if (!nome) return;
+
+      if (!Array.isArray(estadoSistema.membros)) estadoSistema.membros = [];
+      const canon = gerarChaveCanonica(nome);
+      const existente = estadoSistema.membros.find(
+        m => normalizarIdCongregacaoEstrito(m.congregacaoId, 'cong-1') === congId &&
+             gerarChaveCanonica(m.nome) === canon
+      );
+
+      if (existente) {
+        existente.telefone = telefone || existente.telefone || '';
+      } else {
+        estadoSistema.membros.push({
+          id: `mem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          congregacaoId: congId,
+          nome,
+          telefone
+        });
+      }
+
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const jaTemDizimo = (estadoSistema.lancamentos || []).some(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === ano &&
+             Number(l.mes) === mes &&
+             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
+             gerarChaveCanonica(l.categoria).startsWith('dizimo') &&
+             gerarChaveCanonica(l.membro_nome || l.descricao || '') === canon
+      );
+
+      if (!jaTemDizimo) {
+        estadoSistema.lancamentos.push({
+          id: `lanc-mem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          congregacaoId: congId,
+          ano,
+          mes,
+          data: obterDataHojeISO(),
+          tipo: 'ENTRADA',
+          categoria: 'Dizimos',
+          descricao: nome,
+          membro_nome: nome,
+          valor: 0
+        });
+      }
+
+      document.getElementById('form-cadastro-membro')?.reset();
+      invalidarSaldoAnteriorMesSeguinte(congId, ano, mes);
+      renderizarMembros();
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast('Membro registrado na competência.');
+    }
+
+    async function salvarValorDizimoMembro(nomeMembro, inputId) {
+      if (verificarBloqueioCompetenciaFechada()) return;
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const novoValor = normalizarValorPositivo(input.value);
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const canon = gerarChaveCanonica(nomeMembro);
+
+      const lancsDizimo = (estadoSistema.lancamentos || []).filter(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === ano &&
+             Number(l.mes) === mes &&
+             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
+             gerarChaveCanonica(l.categoria).startsWith('dizimo') &&
+             gerarChaveCanonica(l.membro_nome || l.descricao || '') === canon
+      );
+
+      if (lancsDizimo.length > 0) {
+        lancsDizimo[0].valor = novoValor;
+        for (let i = 1; i < lancsDizimo.length; i++) {
+          lancsDizimo[i].valor = 0;
+        }
+      } else {
+        estadoSistema.lancamentos.push({
+          id: `lanc-diz-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          congregacaoId: congId,
+          ano,
+          mes,
+          data: obterDataHojeISO(),
+          tipo: 'ENTRADA',
+          categoria: 'Dizimos',
+          descricao: nomeMembro,
+          membro_nome: nomeMembro,
+          valor: novoValor
+        });
+      }
+
+      invalidarSaldoAnteriorMesSeguinte(congId, ano, mes);
+      renderizarMembros();
+      renderizarBalanceteOficial();
+      await persistirNoSupabase();
+      mostrarToast(`Dízimo de ${nomeMembro} salvo (R$ ${formatarMoeda(novoValor)}).`);
+    }
+
+    function baixarArquivoCSV(nomeArquivo, linhasCSV) {
+      const conteudo = '\uFEFF' + linhasCSV.map(cols =>
+        cols.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(';')
+      ).join('\r\n');
+      const blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarBalanceteCSV() {
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      if (ehPerfilPastorGeral() && !competenciaEstaFechada(congId, ano, mes)) {
+        mostrarToast('O Pastor Geral só pode exportar após o fechamento da competência.', 'erro');
+        return;
+      }
+      const congObj = (estadoSistema.congregacoes || []).find(c => c.id === congId);
+      const linhas = [['Congregacao', 'Competencia', 'Data', 'Tipo', 'Categoria', 'Descricao', 'Valor']];
+      const lancs = (estadoSistema.lancamentos || []).filter(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === ano &&
+             Number(l.mes) === mes &&
+             !ehLancamentoSaldoAnterior(l)
+      );
+      for (const l of lancs) {
+        linhas.push([
+          congObj ? congObj.nome : congId,
+          `${MESES_NOMES[mes] || mes}/${ano}`,
+          formatarDataBR(l.data),
+          normalizarTipoLancamento(l.tipo),
+          l.categoria,
+          l.membro_nome || l.descricao || '',
+          formatarMoeda(l.valor)
+        ]);
+      }
+      baixarArquivoCSV(`balancete_${congId}_${ano}_${mes}.csv`, linhas);
+      mostrarToast('CSV do balancete exportado.');
+    }
+
+    function exportarMembrosCompetenciaCSV() {
+      const congId = obterCongregacaoIsoladaAtual();
+      const ano = Number(estadoSistema.anoSelecionado || 2026);
+      const mes = Number(estadoSistema.mesSelecionado || 11);
+      const linhas = [['Membro', 'Competencia', 'Valor_Dizimo']];
+      const lancs = (estadoSistema.lancamentos || []).filter(
+        l => normalizarIdCongregacaoEstrito(l.congregacaoId, 'cong-1') === congId &&
+             Number(l.ano) === ano &&
+             Number(l.mes) === mes &&
+             normalizarTipoLancamento(l.tipo) === 'ENTRADA' &&
+             gerarChaveCanonica(l.categoria).startsWith('dizimo')
+      );
+      for (const l of lancs) {
+        linhas.push([l.membro_nome || l.descricao || '', `${MESES_NOMES[mes] || mes}/${ano}`, formatarMoeda(l.valor)]);
+      }
+      baixarArquivoCSV(`dizimistas_${congId}_${ano}_${mes}.csv`, linhas);
+      mostrarToast('CSV da competência exportado.');
+    }
+
+    function abrirModalEsqueciSenha() {
+      document.getElementById('modal-esqueci-senha-login')?.classList.remove('hidden');
+    }
+
+    function fecharModalEsqueciSenha() {
+      document.getElementById('modal-esqueci-senha-login')?.classList.add('hidden');
+    }
+
+    function abrirModalConfigBanco() {
+      const { url, key } = obterConfigSupabase();
+      const u = document.getElementById('cfg-supabase-url');
+      const k = document.getElementById('cfg-supabase-key');
+      if (u) u.value = url;
+      if (k) k.value = key;
+      document.getElementById('modal-config-banco')?.classList.remove('hidden');
+    }
+
+    function fecharModalConfigBanco() {
+      document.getElementById('modal-config-banco')?.classList.add('hidden');
+    }
+
+    async function salvarConfigBancoForm(event) {
+      event.preventDefault();
+      const url = (document.getElementById('cfg-supabase-url')?.value || '').trim();
+      const key = (document.getElementById('cfg-supabase-key')?.value || '').trim();
+      window.__gvcStorageSet('local', STORAGE_KEY_CONFIG, JSON.stringify({ url, key }));
+      fecharModalConfigBanco();
+      await carregarTodosDadosSupabase(false);
     }
 
     function garantirUsuariosPadrao() {
